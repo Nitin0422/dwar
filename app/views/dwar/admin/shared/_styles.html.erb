@@ -153,7 +153,7 @@
   main .dwar-btn.dwar-btn--danger { border-color: transparent; background: transparent; color: var(--dwar-danger); }
   main .dwar-btn.dwar-btn--danger:hover { border-color: var(--dwar-danger-hover); background: var(--dwar-danger-hover); color: #fff; }
   main .dwar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  main .dwar-actions--end { justify-content: flex-end; }
+  main .dwar-actions--end { flex-wrap: nowrap; justify-content: flex-end; }
 
   /* Panels */
   main .dwar-card { overflow: hidden; border: 1px solid var(--dwar-rule); border-radius: var(--dwar-radius-panel); background: var(--dwar-surface); }
@@ -169,7 +169,7 @@
   main td { vertical-align: middle; }
   main .dwar-card table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
   main .dwar-card th { padding: 12px 16px; border-bottom: 1px solid var(--dwar-rule); color: var(--dwar-muted); font-size: 13px; font-weight: 600; }
-  main .dwar-card td { padding: 12px 16px; overflow-wrap: anywhere; }
+  main .dwar-card td { padding: 12px 16px; overflow-wrap: break-word; }
   main .dwar-card tbody tr + tr { border-top: 1px solid var(--dwar-rule); }
   main .dwar-card .dwar-col-actions { text-align: right; }
   main .dwar-card td.dwar-empty-cell { padding: 0; }
@@ -213,7 +213,8 @@
   .dwar-opening rect { fill: var(--dwar-marigold); }
 
   /* Flags list */
-  main .dwar-flag-key { font-family: var(--dwar-font-key); font-size: 13px; font-weight: 600; }
+  main .dwar-flag-key,
+  main input[type="text"].dwar-flag-key { font-family: var(--dwar-font-key); font-size: 13px; font-weight: 600; }
   main .dwar-reach { display: flex; align-items: center; gap: 12px; }
 
   /* Flag form: state choice */
@@ -253,7 +254,8 @@
   main [data-dwar-user-picker-list] li[aria-selected="true"] { background: var(--dwar-accent) !important; color: #fff; }
 
   /* Audit trail */
-  main .dwar-when { white-space: nowrap; }
+  main .dwar-when,
+  main .dwar-actor { white-space: nowrap; }
   main .dwar-badge--create { border-color: transparent; background: var(--dwar-success-surface); color: var(--dwar-accent-hover); }
   main .dwar-badge--destroy { border-color: transparent; background: var(--dwar-danger-surface); color: var(--dwar-danger-hover); }
   main .dwar-changes summary { cursor: pointer; }
@@ -263,7 +265,7 @@
   @media (pointer: coarse) {
     :root { --dwar-control-height: 44px; }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 900px) {
     .dwar-header__inner { flex-wrap: wrap; column-gap: 24px; padding: 0 16px; }
     main { padding: 24px 16px; }
     main form.dwar-search input[type="search"] { flex: 1 1 100%; }
@@ -281,6 +283,9 @@
     main .dwar-rows .dwar-col-actions { text-align: left; }
     main .dwar-rows--groups td:nth-child(3):not(.dwar-empty-cell)::before { content: "Members: "; color: var(--dwar-muted); }
     main .dwar-rows--audits td:nth-child(4)::before { content: "By: "; color: var(--dwar-muted); }
-    main .dwar-rows .dwar-actions--end { justify-content: flex-start; }
+    main .dwar-rows td { overflow-wrap: anywhere; }
+    main .dwar-rows .dwar-actions--end { flex-wrap: wrap; justify-content: flex-start; }
+    /* Line up a borderless button's text with the row when it comes first. */
+    main .dwar-rows .button_to:first-child .dwar-btn--danger { margin-left: -15px; }
   }
 </style>

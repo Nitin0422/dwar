@@ -65,6 +65,7 @@ class FlagsAdminTest < ActionDispatch::IntegrationTest
       drawn_to = drawing.css("rect").map { |rect| rect["x"].to_i + rect["width"].to_i }.max || 0
       assert_operator drawn_to, :<=, open.to_i, key
       assert_equal open.to_i.zero?, drawing.css("rect").empty?, key
+      assert_equal open.to_i.zero?, row.at_css(".dwar-badge--on").nil?, key
     end
   end
 

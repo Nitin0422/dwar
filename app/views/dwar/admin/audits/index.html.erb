@@ -21,7 +21,7 @@
               <td class="dwar-cell-muted dwar-when"><%= time_tag audit.created_at, audit.created_at.strftime("%Y-%m-%d %H:%M:%S %Z") %></td>
               <td><span class="dwar-badge dwar-badge--<%= audit.action %>"><%= audit.action %></span></td>
               <td><%= @record_labels[audit.id] %></td>
-              <td><%= actor_label(audit) %></td>
+              <td class="dwar-actor"><%= actor_label(audit) %></td>
               <td>
                 <% changes = summary_text(audit.change_summary) %>
                 <% if changes.length > 160 %>

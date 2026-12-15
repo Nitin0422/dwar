@@ -31,6 +31,9 @@
         <% if @flags.any? %>
           <% @flags.each do |flag| %>
             <% group_names = flag.groups.map(&:name) %>
+            <% reaches_nobody = flag.disabled? ||
+                 ((flag.groups? || flag.groups_and_percentage?) && group_names.empty?) ||
+                 ((flag.percentage? || flag.groups_and_percentage?) && flag.percentage.zero?) %>
             <tr>
               <td>
                 <span class="dwar-flag-key"><%= flag.key %></span>
@@ -40,7 +43,7 @@
               </td>
 
               <td>
-                <span class="dwar-badge <%= "dwar-badge--on" unless flag.disabled? %>" data-state="<%= flag.state %>"><%= flag.state.humanize %></span>
+                <span class="dwar-badge <%= "dwar-badge--on" unless reaches_nobody %>" data-state="<%= flag.state %>"><%= flag.state.humanize %></span>
               </td>
 
               <td>
