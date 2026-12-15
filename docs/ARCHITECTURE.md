@@ -169,7 +169,9 @@ admin controllers — **not** model callbacks:
   (`AuditsController#index`) is read-only, newest-first, capped at 200 rows
   (pagination deferred), with best-effort record labels batched per auditable
   type (destroyed records render as `"Type #id (removed)"`, never a crash) and
-  actor labels (`"User #1"`, em dash when `actor_type` is blank).
+  a "Changed by" column: the actor's current `user_display` name above its
+  `"User #1"` reference, the reference alone when no name resolves, or an em
+  dash when `actor_type` is blank. Names are looked up on read, never stored.
 
 ## List caps (QA-07)
 

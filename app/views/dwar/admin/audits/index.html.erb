@@ -10,7 +10,7 @@
           <th>When</th>
           <th>Action</th>
           <th>Record</th>
-          <th>Actor</th>
+          <th>Changed by</th>
           <th>Changes</th>
         </tr>
       </thead>
@@ -21,7 +21,14 @@
               <td class="dwar-cell-muted dwar-when"><%= time_tag audit.created_at, audit.created_at.strftime("%Y-%m-%d %H:%M:%S %Z") %></td>
               <td><span class="dwar-badge dwar-badge--<%= audit.action %>"><%= audit.action %></span></td>
               <td><%= @record_labels[audit.id] %></td>
-              <td class="dwar-actor"><%= actor_label(audit) %></td>
+              <td class="dwar-actor">
+                <% if (name = @actor_names[audit.id]) %>
+                  <%= name %>
+                  <span class="dwar-actor__id"><%= actor_label(audit) %></span>
+                <% else %>
+                  <%= actor_label(audit) %>
+                <% end %>
+              </td>
               <td>
                 <% changes = summary_text(audit.change_summary) %>
                 <% if changes.length > 160 %>

@@ -255,7 +255,9 @@
 
   /* Audit trail */
   main .dwar-when,
-  main .dwar-actor { white-space: nowrap; }
+  main .dwar-actor__id { white-space: nowrap; }
+  main .dwar-actor { min-width: 8rem; }
+  main .dwar-actor__id { display: block; color: var(--dwar-muted); font-size: 13px; }
   main .dwar-badge--create { border-color: transparent; background: var(--dwar-success-surface); color: var(--dwar-accent-hover); }
   main .dwar-badge--destroy { border-color: transparent; background: var(--dwar-danger-surface); color: var(--dwar-danger-hover); }
   main .dwar-changes summary { cursor: pointer; }

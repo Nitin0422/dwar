@@ -152,7 +152,7 @@ default). The home page is the flags list.
   add members through the user search box, remove members. Adding the same
   user twice is rejected.
 - **Audits** (`/admin/audits`): the newest 200 changes showing who changed
-  what, and when.
+  what, and when. People appear by their `user_display` name and ID.
 
 There is no Users page by design — `GET /admin/users(.json)?q=` is a
 JSON-only picker backing the group-membership search (`user_finder` /
