@@ -99,7 +99,7 @@ class SectionsTest < ActionDispatch::IntegrationTest
     assert_response :success
     style = css_select("head style").first.text
 
-    assert_includes style, "--dwar-accent: #4f46e5"
+    assert_includes style, "--dwar-accent: #0b5f5e"
     assert_includes style, ".dwar-checkbox-list"
     assert_includes style, "overflow-y: auto"
 

@@ -1,27 +1,31 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>Dwar Admin</title>
+    <title><%= safe_join([content_for(:title).presence, "Dwar Admin"].compact, " | ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= render "dwar/admin/shared/styles" %>
   </head>
   <body>
-    <header>
-      <h1>Dwar</h1>
-      <nav>
-        <a href="<%= admin_flags_path %>">Flags</a>
-        <a href="<%= admin_groups_path %>">Groups</a>
-        <a href="<%= admin_audits_path %>">Audits</a>
-      </nav>
+    <header class="dwar-header">
+      <div class="dwar-header__inner">
+        <%= link_to "Dwar", root_path, class: "dwar-brand" %>
+        <nav class="dwar-nav" aria-label="Main">
+          <% [["Flags", admin_flags_path, %w[flags]],
+              ["Groups", admin_groups_path, %w[groups memberships]],
+              ["Audits", admin_audits_path, %w[audits]]].each do |label, path, controllers| %>
+            <%= link_to label, path, aria: {current: ("true" if controllers.include?(controller_name))} %>
+          <% end %>
+        </nav>
+      </div>
     </header>
     <main>
       <% if flash[:notice] %>
-        <p class="flash notice"><%= flash[:notice] %></p>
+        <p class="flash notice" role="status"><%= flash[:notice] %></p>
       <% end %>
       <% if flash[:alert] %>
-        <p class="flash alert"><%= flash[:alert] %></p>
+        <p class="flash alert" role="alert"><%= flash[:alert] %></p>
       <% end %>
       <%= yield %>
     </main>
