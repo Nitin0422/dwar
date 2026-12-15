@@ -169,7 +169,9 @@ admin controllers — **not** model callbacks:
   (`AuditsController#index`) is read-only, newest-first, capped at 200 rows
   (pagination deferred), with best-effort record labels batched per auditable
   type (destroyed records render as `"Type #id (removed)"`, never a crash) and
-  actor labels (`"User #1"`, em dash when `actor_type` is blank).
+  a "Changed by" column: the actor's current `user_display` name above its
+  `"User #1"` reference, the reference alone when no name resolves, or an em
+  dash when `actor_type` is blank. Names are looked up on read, never stored.
 
 ## List caps (QA-07)
 
@@ -181,9 +183,20 @@ group picker is capped at 200 options (`GROUP_OPTIONS_LIMIT`) but unions in any
 groups the flag already targets, so editing an old flag never silently drops
 targeting that falls outside the cap.
 
+## Admin views and styling
+
+- All CSS is inlined from `admin/shared/_styles`, so hosts need no asset setup.
+  Use the `--dwar-*` tokens there instead of raw values. The design rationale is
+  in [redesign/design-strategy.md](redesign/design-strategy.md).
+- `admin/shared/_opening` draws how far a flag is open. It must agree with
+  `Dwar::Evaluator`; a flags index test checks every state.
+- `admin/shared/_confirm` makes `data-turbo-confirm` work without Turbo.
+- Hosts can override any view or partial by path, so treat partial names, their
+  locals and `dwar-*` classes as a public surface.
+
 ## Admin JS footprint
 
-Exactly one shipped JS file: `app/assets/javascripts/dwar/user_picker.js`
+Besides the small inline confirmation script, one shipped JS file: `app/assets/javascripts/dwar/user_picker.js`
 (vanilla JS, no framework, no build step). `DwarUserPicker.init(input, {url,
 hiddenField, list?, debounceMs?})` debounces keystrokes (default 200ms, `0`
 disables the delay — the lookup still runs asynchronously via
@@ -198,9 +211,10 @@ arrows/Escape navigate/dismiss), guards responses with a monotonic request
  library, missing markup/endpoint, throwing init, or init returning no
  handle — instead of returning silently; the form still submits
  (progressive enhancement). The visible hint stays generic while the
- console warning points at the README wiring docs. The engine ships no asset-pipeline config — hosts must vendor
- `app/assets/javascripts/dwar/user_picker.js` and add the `<script>` include
- (see README "Membership picker JS"); the dummy app's dev-only demo harness
+ console warning points at the README wiring docs. The engine ships no asset-pipeline config, so
+ `shared/_user_picker_library` inlines the file into the members page. A copy
+ the host loaded earlier wins (see README "Membership picker JS");
+ the dummy app's dev-only demo harness
  (`UserPickerDemoController`, routes `/user_picker_demo`) serves this file
  directly for manual verification. Picker results are capped at 50 items
  (`UsersController::PICKER_RESULT_LIMIT`); hosts must scope/cap inside

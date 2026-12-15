@@ -1,0 +1,293 @@
+<%# All admin CSS, inlined by layouts/dwar so hosts need no asset setup. %>
+<%# Design rationale: docs/redesign/design-strategy.md. %>
+<style>
+  :root {
+    --dwar-ink: #16282d;
+    --dwar-plaster: #eff3f2;
+    --dwar-surface: #ffffff;
+    --dwar-accent: #0b5f5e;
+    --dwar-accent-hover: #084847;
+    /* Marigold is the open part of a door only: 2.09:1 on white, so never text. */
+    --dwar-marigold: #eda60a;
+    --dwar-danger: #a8201a;
+    --dwar-danger-hover: #86150f;
+    --dwar-danger-surface: #fbebe9;
+    --dwar-success-surface: #e1f0ec;
+    --dwar-text: var(--dwar-ink);
+    --dwar-muted: #52646a;
+    /* Control boundary: 4.83:1 on white, 4.32:1 on plaster (WCAG 1.4.11 >= 3:1). */
+    --dwar-border: #6b7280;
+    --dwar-rule: #d3dcdb;
+    --dwar-radius: 4px;
+    --dwar-radius-panel: 8px;
+    --dwar-control-height: 36px;
+    --dwar-font: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
+    --dwar-font-key: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  }
+
+  /* Page shell */
+  body {
+    margin: 0;
+    background: var(--dwar-plaster);
+    color: var(--dwar-text);
+    font-family: var(--dwar-font);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .dwar-header { background: var(--dwar-surface); border-bottom: 1px solid var(--dwar-rule); }
+  .dwar-header__inner {
+    display: flex;
+    align-items: stretch;
+    gap: 40px;
+    box-sizing: border-box;
+    max-width: 1168px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .dwar-brand { display: flex; align-items: center; color: var(--dwar-ink); font-size: 18px; font-weight: 600; text-decoration: none; }
+  .dwar-nav { display: flex; gap: 24px; }
+  .dwar-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    border-bottom: 3px solid transparent;
+    border-top: 3px solid transparent;
+    box-sizing: border-box;
+    color: var(--dwar-muted);
+    text-decoration: none;
+  }
+  .dwar-nav a:hover { color: var(--dwar-ink); }
+  .dwar-nav a[aria-current] { border-bottom-color: var(--dwar-accent); color: var(--dwar-ink); font-weight: 600; }
+  main { box-sizing: border-box; max-width: 1168px; margin: 0 auto; padding: 40px 24px; }
+  main a { color: var(--dwar-accent); }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  summary:focus-visible,
+  textarea:focus-visible { outline: 2px solid var(--dwar-accent); outline-offset: 2px; }
+
+  /* Result of the last action */
+  main .flash {
+    margin: 0 0 24px;
+    padding: 12px 16px;
+    border-left: 4px solid var(--dwar-accent);
+    border-radius: var(--dwar-radius);
+    background: var(--dwar-success-surface);
+  }
+  main .flash.alert { border-left-color: var(--dwar-danger); background: var(--dwar-danger-surface); }
+
+  /* Page header: title on the left, primary action on the right */
+  main .dwar-page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; }
+  main .dwar-page-header h1 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  main .dwar-page-subtitle { margin: 4px 0 0; color: var(--dwar-muted); }
+  main .dwar-back { display: inline-block; margin-bottom: 8px; }
+
+  /* Forms. The error container keeps its own ID rule; an ID inside :not()
+     here would outrank the search rule below. */
+  main form:not(.button_to) { display: grid; gap: 16px; max-width: 720px; }
+  main form:not(.button_to) > div { display: grid; gap: 4px; }
+  main #error_explanation { display: block; }
+  main form.dwar-search { display: flex; max-width: none; }
+  main form.dwar-search > div { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; }
+  main form.dwar-search input[type="search"] { flex: 0 1 360px; width: auto; min-width: 0; }
+  main form.button_to { display: inline; margin: 0; }
+  main label { font-weight: 600; }
+  main input[type="text"],
+  main input[type="search"],
+  main input[type="number"],
+  main select,
+  main textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--dwar-control-height);
+    padding: 6px 8px;
+    border: 1px solid var(--dwar-border);
+    border-radius: var(--dwar-radius);
+    background: var(--dwar-surface);
+    color: var(--dwar-text);
+    font: inherit;
+  }
+  main textarea { min-height: 80px; }
+  main .dwar-form-page { max-width: 720px; }
+  main form.dwar-form { display: block; max-width: none; }
+  main form.dwar-form > div { display: block; }
+  main .dwar-field { margin-bottom: 24px; }
+  main .dwar-field:last-child { margin-bottom: 0; }
+  main .dwar-field label { display: block; margin-bottom: 4px; }
+  main .dwar-hint { margin: 4px 0 0; color: var(--dwar-muted); font-size: 13px; }
+  main .dwar-field-error { margin: 4px 0 0; color: var(--dwar-danger); font-size: 13px; font-weight: 600; }
+  main [aria-invalid="true"] { border-color: var(--dwar-danger); box-shadow: 0 0 0 1px var(--dwar-danger); }
+
+  /* Buttons. The compound modifier selectors must outrank the base
+     button[type="submit"] rule. */
+  main .dwar-btn,
+  main input[type="submit"],
+  main button[type="submit"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    box-sizing: border-box;
+    min-height: var(--dwar-control-height);
+    padding: 0 14px;
+    border: 1px solid var(--dwar-border);
+    border-radius: var(--dwar-radius);
+    background: var(--dwar-surface);
+    color: var(--dwar-text);
+    font: inherit;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  main .dwar-btn:hover { background: var(--dwar-plaster); }
+  main .dwar-btn.dwar-btn--primary,
+  main form:not(.button_to) input[type="submit"],
+  main form:not(.button_to) button[type="submit"] { border-color: var(--dwar-accent); background: var(--dwar-accent); color: #fff; }
+  main .dwar-btn.dwar-btn--primary:hover,
+  main form:not(.button_to) input[type="submit"]:hover,
+  main form:not(.button_to) button[type="submit"]:hover { border-color: var(--dwar-accent-hover); background: var(--dwar-accent-hover); }
+  /* Quiet at rest: destructive actions must not be the loudest thing in a row. */
+  main .dwar-btn.dwar-btn--danger { border-color: transparent; background: transparent; color: var(--dwar-danger); }
+  main .dwar-btn.dwar-btn--danger:hover { border-color: var(--dwar-danger-hover); background: var(--dwar-danger-hover); color: #fff; }
+  main .dwar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  main .dwar-actions--end { flex-wrap: nowrap; justify-content: flex-end; }
+
+  /* Panels */
+  main .dwar-card { overflow: hidden; border: 1px solid var(--dwar-rule); border-radius: var(--dwar-radius-panel); background: var(--dwar-surface); }
+  main .dwar-card + .dwar-card { margin-top: 24px; }
+  main .dwar-card__header { padding: 16px; border-bottom: 1px solid var(--dwar-rule); }
+  main .dwar-card__header h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  main .dwar-card__body { padding: 24px 16px; }
+  main .dwar-card__footer { padding: 12px 16px; border-top: 1px solid var(--dwar-rule); }
+  main .dwar-card__footer .dwar-hint { margin: 0; }
+
+  /* Tables. <table> and some <td> tags stay bare, so styling comes from the
+     panel around them. */
+  main td { vertical-align: middle; }
+  main .dwar-card table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+  main .dwar-card th { padding: 12px 16px; border-bottom: 1px solid var(--dwar-rule); color: var(--dwar-muted); font-size: 13px; font-weight: 600; }
+  main .dwar-card td { padding: 12px 16px; overflow-wrap: break-word; }
+  main .dwar-card tbody tr + tr { border-top: 1px solid var(--dwar-rule); }
+  main .dwar-card .dwar-col-actions { text-align: right; }
+  main .dwar-card td.dwar-empty-cell { padding: 0; }
+  main .dwar-table-wrap { overflow-x: auto; }
+  main .dwar-row-key { font-weight: 600; }
+  main .dwar-cell-muted { color: var(--dwar-muted); }
+  main .dwar-empty { padding: 40px 16px; text-align: center; }
+  main .dwar-empty__title { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  main .dwar-empty__text { margin: 0; color: var(--dwar-muted); }
+
+  /* Labels for states and actions */
+  main .dwar-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid var(--dwar-rule);
+    border-radius: var(--dwar-radius);
+    color: var(--dwar-muted);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  main .dwar-badge--on { border-color: transparent; background: var(--dwar-success-surface); color: var(--dwar-accent-hover); }
+
+  /* Validation summary */
+  main .dwar-alert { margin: 16px; padding: 16px; border-left: 4px solid var(--dwar-danger); border-radius: var(--dwar-radius); background: var(--dwar-danger-surface); }
+  main .dwar-alert--inline { margin: 0 0 24px; }
+  main .dwar-alert h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  main .dwar-alert ul { margin: 0; padding-left: 20px; }
+
+  /* Group picker on the flag form */
+  main .dwar-group-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+  main .dwar-group-picker legend { padding: 0; font-weight: 600; }
+  main .dwar-checkbox-list { max-height: 16rem; margin-top: 8px; overflow-y: auto; border: 1px solid var(--dwar-border); border-radius: var(--dwar-radius); }
+  main .dwar-checkbox { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-weight: 400; cursor: pointer; }
+  main .dwar-checkbox + .dwar-checkbox { border-top: 1px solid var(--dwar-rule); }
+  main .dwar-checkbox:hover { background: var(--dwar-plaster); }
+  main .dwar-checkbox input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--dwar-accent); }
+
+  /* The opening: how far a flag's door is open (see shared/_opening) */
+  .dwar-opening { display: block; flex: none; box-sizing: content-box; border: 1.5px solid var(--dwar-ink); border-radius: 2px; background: var(--dwar-ink); }
+  .dwar-opening rect { fill: var(--dwar-marigold); }
+
+  /* Flags list */
+  main .dwar-flag-key,
+  main input[type="text"].dwar-flag-key { font-family: var(--dwar-font-key); font-size: 13px; font-weight: 600; }
+  main .dwar-reach { display: flex; align-items: center; gap: 12px; }
+
+  /* Flag form: state choice */
+  main .dwar-states { min-width: 0; margin: 0 0 24px; padding: 0; border: 0; }
+  main .dwar-states legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+  main .dwar-states .dwar-state { display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px 12px; border: 1px solid var(--dwar-border); font-weight: 400; cursor: pointer; }
+  main .dwar-state + .dwar-state { border-top-color: var(--dwar-rule); }
+  main .dwar-state:not(:last-of-type) { border-bottom: 0; }
+  main .dwar-state:first-of-type { border-radius: var(--dwar-radius) var(--dwar-radius) 0 0; }
+  main .dwar-state:last-of-type { border-radius: 0 0 var(--dwar-radius) var(--dwar-radius); }
+  main .dwar-state:hover { background: var(--dwar-plaster); }
+  main .dwar-state input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--dwar-accent); }
+  main .dwar-state__name { display: block; font-weight: 600; }
+  main .dwar-state__meaning { display: block; color: var(--dwar-muted); font-size: 13px; }
+  main .dwar-percentage { display: flex; align-items: center; gap: 8px; }
+  main .dwar-percentage input[type="number"] { width: 96px; }
+
+  /* Say when the chosen state ignores a field. The field stays visible, editable
+     and submitted. Browsers without :has() simply never show the note. */
+  main .dwar-unused { display: none; font-weight: 600; }
+  main .dwar-form:has([name="flag[state]"][value="disabled"]:checked) .dwar-unused,
+  main .dwar-form:has([name="flag[state]"][value="enabled"]:checked) .dwar-unused,
+  main .dwar-form:has([name="flag[state]"][value="groups"]:checked) .dwar-field--percentage .dwar-unused,
+  main .dwar-form:has([name="flag[state]"][value="percentage"]:checked) .dwar-group-picker .dwar-unused { display: block; }
+  main .dwar-form:has([name="flag[state]"][value="disabled"]:checked) :is(.dwar-field--percentage, .dwar-group-picker) :is(input, .dwar-checkbox-list),
+  main .dwar-form:has([name="flag[state]"][value="enabled"]:checked) :is(.dwar-field--percentage, .dwar-group-picker) :is(input, .dwar-checkbox-list),
+  main .dwar-form:has([name="flag[state]"][value="groups"]:checked) .dwar-field--percentage input,
+  main .dwar-form:has([name="flag[state]"][value="percentage"]:checked) .dwar-checkbox-list { background: var(--dwar-plaster); color: var(--dwar-muted); }
+
+
+  /* User picker results. Hosts may run an older copy of user_picker.js, which
+     sets padding and the highlight inline, so both need !important. */
+  main [data-dwar-user-picker-list]:not(:empty) { max-width: 720px; border: 1px solid var(--dwar-border); border-radius: var(--dwar-radius); background: var(--dwar-surface); }
+  main [data-dwar-user-picker-list] li { padding: 8px 12px !important; }
+  main [data-dwar-user-picker-list] li + li { border-top: 1px solid var(--dwar-rule); }
+  main [data-dwar-user-picker-list] li:hover { background: var(--dwar-plaster); }
+  main [data-dwar-user-picker-list] li[aria-selected="true"] { background: var(--dwar-accent) !important; color: #fff; }
+
+  /* Audit trail */
+  main .dwar-when,
+  main .dwar-actor__id { white-space: nowrap; }
+  main .dwar-actor { min-width: 8rem; }
+  main .dwar-actor__id { display: block; color: var(--dwar-muted); font-size: 13px; }
+  main .dwar-badge--create { border-color: transparent; background: var(--dwar-success-surface); color: var(--dwar-accent-hover); }
+  main .dwar-badge--destroy { border-color: transparent; background: var(--dwar-danger-surface); color: var(--dwar-danger-hover); }
+  main .dwar-changes summary { cursor: pointer; }
+  main .dwar-changes[open] .dwar-changes__short { display: none; }
+  main .dwar-changes[open] summary::after { content: "Show less"; color: var(--dwar-accent); }
+
+  @media (pointer: coarse) {
+    :root { --dwar-control-height: 44px; }
+  }
+  @media (max-width: 900px) {
+    .dwar-header__inner { flex-wrap: wrap; column-gap: 24px; padding: 0 16px; }
+    main { padding: 24px 16px; }
+    main form.dwar-search input[type="search"] { flex: 1 1 100%; }
+
+    /* Rows stack so every value and action is reachable without sideways
+       scrolling. Labels come from CSS because some cells must stay bare. */
+    main .dwar-rows table,
+    main .dwar-rows tbody,
+    main .dwar-rows tr,
+    main .dwar-rows td { display: block; }
+    main .dwar-rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    main .dwar-rows tr { padding: 12px 16px; }
+    main .dwar-rows td { padding: 4px 0; }
+    main .dwar-rows .dwar-empty-cell::before { content: none; }
+    main .dwar-rows .dwar-col-actions { text-align: left; }
+    main .dwar-rows--groups td:nth-child(3):not(.dwar-empty-cell)::before { content: "Members: "; color: var(--dwar-muted); }
+    main .dwar-rows--audits td:nth-child(4)::before { content: "By: "; color: var(--dwar-muted); }
+    main .dwar-rows td { overflow-wrap: anywhere; }
+    main .dwar-rows .dwar-actions--end { flex-wrap: wrap; justify-content: flex-start; }
+    /* Line up a borderless button's text with the row when it comes first. */
+    main .dwar-rows .button_to:first-child .dwar-btn--danger { margin-left: -15px; }
+  }
+</style>

@@ -1,0 +1,12 @@
+<%# Validation summary. Locals: record, problem (ends the heading); optional inline. %>
+<% if record.errors.any? %>
+  <div id="error_explanation" class="dwar-alert <%= "dwar-alert--inline" if local_assigns[:inline] %>" role="alert">
+    <h3><%= pluralize(record.errors.count, "error") %> prohibited <%= problem %>:</h3>
+
+    <ul>
+      <% record.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

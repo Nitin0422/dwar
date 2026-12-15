@@ -169,6 +169,43 @@ class AuditsAdminTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "User ##{admin.id}"
   end
 
+  test "changed by shows the configured user name with the id" do
+    admin = User.create!(name: "Asha Gurung")
+    Dwar.configure do |c|
+      c.authorization = ->(_controller) { true }
+      c.audit_actor = ->(_controller) { admin }
+      c.user_display = :name
+    end
+    post "/dwar/admin/flags", params: {flag: {key: "named"}}
+
+    get "/dwar/admin/audits"
+    assert_response :success
+    assert_select "th", text: "Changed by"
+    assert_select ".dwar-actor", text: /Asha Gurung\s+User ##{admin.id}/
+  end
+
+  test "changed by shows only the id when there is no usable name" do
+    admin = User.create!(name: "Asha Gurung")
+    deleted = User.create!(name: "Gone").tap(&:destroy!)
+    flag = Dwar::Flag.create!(key: "nameless")
+    [["User", admin.id], ["User", deleted.id], ["NoSuchClass", 1]].each do |type, id|
+      Dwar::Auditing.record!(auditable: flag, action: "update", change_summary: {}, actor_type: type, actor_id: id)
+    end
+
+    # Unset (Ruby's default to_s), raising, and unknown display settings.
+    [:to_s, ->(_user) { raise "boom" }, :no_such_method].each do |display|
+      Dwar.configure do |c|
+        c.authorization = ->(_controller) { true }
+        c.user_display = display
+      end
+
+      get "/dwar/admin/audits"
+      assert_response :success
+      assert_equal ["NoSuchClass #1", "User ##{deleted.id}", "User ##{admin.id}"],
+        css_select(".dwar-actor").map { |cell| cell.text.strip }
+    end
+  end
+
   test "null actor renders an em dash in the audit list" do
     post "/dwar/admin/flags", params: {flag: {key: "wholess"}}
     assert_redirected_to "/dwar/admin/flags"
@@ -281,6 +318,17 @@ class AuditsAdminTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "readable"
     assert_includes response.body, "disabled"
     assert_includes response.body, "enabled"
+  end
+
+  test "index keeps the full text of a long change readable" do
+    ending = "the very last words"
+    Dwar::Audit.create!(auditable_type: "Dwar::Flag", auditable_id: "1", action: "update",
+      change_summary: {"description" => {"from" => "a" * 200, "to" => ending}})
+
+    get "/dwar/admin/audits"
+
+    assert_select "details.dwar-changes", text: /#{ending}/
+    assert_select "time[datetime]", text: /UTC/
   end
 
   test "index with no entries shows the empty state" do

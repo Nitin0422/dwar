@@ -1,36 +1,18 @@
 <div class="dwar-form-page">
-  <div class="dwar-page-header">
-    <div>
-      <h1><%= group.persisted? ? "Edit group" : "New group" %></h1>
-      <p class="dwar-page-subtitle">Create and manage groups used for flag targeting.</p>
-    </div>
-
-    <%= link_to "Back to groups", admin_groups_path, class: "dwar-btn" %>
-  </div>
+  <%= render "dwar/admin/shared/page_header",
+      title: group.persisted? ? "Edit group" : "New group",
+      back_label: "Back to groups",
+      back_path: admin_groups_path %>
 
   <%= form_with(model: group, url: group.persisted? ? admin_group_path(group) : admin_groups_path, local: true, class: "dwar-form") do |form| %>
     <div class="dwar-card">
-      <% if group.errors.any? %>
-        <div id="error_explanation" class="dwar-alert">
-          <h3><%= pluralize(group.errors.count, "error") %> prohibited this group from being saved:</h3>
-
-          <ul>
-            <% group.errors.full_messages.each do |message| %>
-              <li><%= message %></li>
-            <% end %>
-          </ul>
-        </div>
-      <% end %>
-
-      <div class="dwar-card__header">
-        <h2>Group details</h2>
-        <p class="dwar-hint">Name the group and describe what it is used for.</p>
-      </div>
+      <%= render "dwar/admin/shared/errors", record: group, problem: "this group from being saved" %>
 
       <div class="dwar-card__body">
         <div class="dwar-field">
           <%= form.label :name %>
-          <%= form.text_field :name %>
+          <%= form.text_field :name, aria: {invalid: (group.errors.include?(:name) ? "true" : nil), describedby: "dwar-group-name-error"} %>
+          <%= render "dwar/admin/shared/field_error", record: group, attribute: :name, id: "dwar-group-name-error" %>
         </div>
 
         <div class="dwar-field">

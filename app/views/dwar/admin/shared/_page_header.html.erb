@@ -1,0 +1,18 @@
+<%# Page title, also used as the browser title. %>
+<%# Locals: title; optional subtitle, back_label + back_path, action_label + action_path. %>
+<% content_for :title, title, flush: true %>
+<div class="dwar-page-header">
+  <div>
+    <% if local_assigns[:back_path] %>
+      <%= link_to back_label, back_path, class: "dwar-back" %>
+    <% end %>
+    <h1><%= title %></h1>
+    <% if local_assigns[:subtitle] %>
+      <p class="dwar-page-subtitle"><%= subtitle %></p>
+    <% end %>
+  </div>
+
+  <% if local_assigns[:action_path] %>
+    <%= link_to action_label, action_path, class: "dwar-btn dwar-btn--primary" %>
+  <% end %>
+</div>

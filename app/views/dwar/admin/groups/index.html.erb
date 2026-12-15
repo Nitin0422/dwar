@@ -1,22 +1,11 @@
-<div class="dwar-page-header">
-  <div>
-    <h1>Groups</h1>
-    <p class="dwar-page-subtitle">Create and manage groups used for flag targeting.</p>
-  </div>
-
-  <%= link_to "New group", new_admin_group_path, class: "dwar-btn dwar-btn--primary" %>
-</div>
+<%= render "dwar/admin/shared/page_header",
+    title: "Groups",
+    subtitle: "Named sets of users that flags can target.",
+    action_label: "New group",
+    action_path: new_admin_group_path %>
 
 <div class="dwar-card">
-  <div class="dwar-card__header">
-    <h2>All groups</h2>
-    <p class="dwar-hint">
-      Showing up to <%= Dwar::Admin::GroupsController::GROUP_LIMIT %> groups, ordered by name.
-      Pagination is not yet implemented.
-    </p>
-  </div>
-
-  <div class="dwar-table-wrap">
+  <div class="dwar-table-wrap dwar-rows dwar-rows--groups">
     <table>
       <thead>
         <tr>
@@ -31,31 +20,32 @@
           <% @groups.each do |group| %>
             <tr>
               <td class="dwar-row-key"><%= group.name %></td>
-              <td class="dwar-cell-muted"><%= group.description %></td>
+              <td class="dwar-cell-muted"><%= group.description.presence || "No description" %></td>
               <td><%= @member_counts[group.id] || 0 %></td>
               <td class="dwar-col-actions">
                 <div class="dwar-actions dwar-actions--end">
-                  <%= link_to "Manage members", admin_group_memberships_path(group), class: "dwar-btn" %>
-                  <%= link_to "Edit", edit_admin_group_path(group), class: "dwar-btn" %>
+                  <%= link_to "Manage members", admin_group_memberships_path(group), class: "dwar-btn", aria: {label: "Manage members of #{group.name}"} %>
+                  <%= link_to "Edit", edit_admin_group_path(group), class: "dwar-btn", aria: {label: "Edit #{group.name}"} %>
                   <%= button_to "Destroy", admin_group_path(group),
                       method: :delete,
                       class: "dwar-btn dwar-btn--danger",
-                      form: {class: "button_to", data: {turbo_confirm: "Are you sure?"}} %>
+                      aria: {label: "Destroy #{group.name}"},
+                      form: {class: "button_to", data: {turbo_confirm: "Destroy group #{group.name}? Its members are removed and flags stop targeting it."}} %>
                 </div>
               </td>
             </tr>
           <% end %>
         <% else %>
-          <tr>
-            <td colspan="4" class="dwar-empty-cell">
-              <div class="dwar-empty">
-                <p class="dwar-empty__title">No groups found.</p>
-                <p class="dwar-empty__text">Get started by creating your first group.</p>
-              </div>
-            </td>
-          </tr>
+          <%= render "dwar/admin/shared/empty",
+              colspan: 4,
+              title: "No groups found.",
+              text: "Create a group, add members, then target it from a flag." %>
         <% end %>
       </tbody>
     </table>
+  </div>
+
+  <div class="dwar-card__footer">
+    <p class="dwar-hint">Showing up to <%= Dwar::Admin::GroupsController::GROUP_LIMIT %> groups, ordered by name.</p>
   </div>
 </div>
