@@ -356,6 +356,8 @@ class MembershipsAdminTest < ActionDispatch::IntegrationTest
     get members_path(group)
 
     assert_response :success
+    assert_select "th", text: "User ID"
+    assert_select "td", text: "User ##{user.id}"
   end
 
   # AC: a raising user_display blanks only that row — the page still 200s.
