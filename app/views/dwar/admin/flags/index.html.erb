@@ -6,66 +6,71 @@
 
 <div class="dwar-card">
   <div class="dwar-card__header">
-    <div class="dwar-card__intro">
-      <h2>All flags</h2>
-      <p class="dwar-hint">
-        Showing up to <%= Dwar::Admin::FlagsController::FLAG_LIMIT %> flags, ordered by key.
-        Use search to narrow the list.
-      </p>
-    </div>
-
     <%= form_with url: admin_flags_path, method: :get, local: true, class: "dwar-search" do |form| %>
       <div>
-        <%= form.search_field :q, value: params[:q], placeholder: "Search flags by key..." %>
+        <%= form.search_field :q, value: params[:q], placeholder: "Search by key or description", aria: {label: "Search flags by key or description"} %>
         <%= form.submit "Search", class: "dwar-btn dwar-btn--primary" %>
+        <% if params[:q].present? %>
+          <%= link_to "Clear search", admin_flags_path %>
+        <% end %>
       </div>
     <% end %>
   </div>
 
-  <div class="dwar-table-wrap">
+  <div class="dwar-table-wrap dwar-rows dwar-rows--flags">
     <table>
       <thead>
         <tr>
-          <th>Key</th>
+          <th>Flag</th>
           <th>State</th>
-          <th>Targeting</th>
+          <th>Who gets it</th>
           <th class="dwar-col-actions">Actions</th>
         </tr>
       </thead>
       <tbody>
         <% if @flags.any? %>
           <% @flags.each do |flag| %>
+            <% group_names = flag.groups.map(&:name) %>
             <tr>
-              <td class="dwar-row-key"><%= flag.key %></td>
-
               <td>
-                <span class="dwar-badge <%= "dwar-badge--on" if flag.enabled? %>">
-                  <%= flag.state %>
-                </span>
+                <span class="dwar-flag-key"><%= flag.key %></span>
+                <% if flag.description.present? %>
+                  <p class="dwar-hint"><%= flag.description %></p>
+                <% end %>
               </td>
 
-              <td class="dwar-cell-muted">
-                <% if flag.groups_and_percentage? %>
-                  <span class="dwar-row-key"><%= flag.percentage %>%</span>
-                  &middot;
-                  <%= flag.groups.map(&:name).join(", ").presence || "(no groups)" %>
-                <% elsif flag.percentage? %>
-                  <span class="dwar-row-key"><%= flag.percentage %>%</span>
-                <% elsif flag.groups? %>
-                  <%= flag.groups.map(&:name).join(", ").presence || "(no groups)" %>
-                <% elsif flag.enabled? %>
-                  Everyone
-                <% else %>
-                  &mdash;
-                <% end %>
+              <td>
+                <span class="dwar-badge <%= "dwar-badge--on" unless flag.disabled? %>" data-state="<%= flag.state %>"><%= flag.state.humanize %></span>
+              </td>
+
+              <td>
+                <div class="dwar-reach">
+                  <%= render "dwar/admin/shared/opening", state: flag.state, percentage: flag.percentage, groups_chosen: group_names.any? %>
+                  <span>
+                    <% if flag.enabled? %>
+                      Everyone
+                    <% elsif flag.percentage? %>
+                      <%= flag.percentage %>% of users
+                    <% elsif flag.disabled? %>
+                      Nobody
+                    <% elsif group_names.empty? %>
+                      Nobody, no groups chosen
+                    <% elsif flag.groups_and_percentage? %>
+                      <%= flag.percentage %>% of members of <%= group_names.to_sentence(two_words_connector: " or ", last_word_connector: " or ") %>
+                    <% else %>
+                      Members of <%= group_names.to_sentence(two_words_connector: " or ", last_word_connector: " or ") %>
+                    <% end %>
+                  </span>
+                </div>
               </td>
 
               <td class="dwar-col-actions">
                 <div class="dwar-actions dwar-actions--end">
-                  <%= link_to "Edit", edit_admin_flag_path(flag), class: "dwar-btn" %>
+                  <%= link_to "Edit", edit_admin_flag_path(flag), class: "dwar-btn", aria: {label: "Edit #{flag.key}"} %>
                   <%= button_to "Destroy", admin_flag_path(flag),
                       method: :delete,
                       class: "dwar-btn dwar-btn--danger",
+                      aria: {label: "Destroy #{flag.key}"},
                       form: {class: "button_to", data: {turbo_confirm: "Are you sure?"}} %>
                 </div>
               </td>
@@ -79,5 +84,9 @@
         <% end %>
       </tbody>
     </table>
+  </div>
+
+  <div class="dwar-card__footer">
+    <p class="dwar-hint">Showing up to <%= Dwar::Admin::FlagsController::FLAG_LIMIT %> flags, ordered by key.</p>
   </div>
 </div>

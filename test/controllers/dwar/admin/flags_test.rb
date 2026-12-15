@@ -39,6 +39,46 @@ class FlagsAdminTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Everyone"
   end
 
+  # The door drawing must agree with what Dwar.enabled? would return.
+  test "index draws each flag as open as it evaluates" do
+    beta = Dwar::Group.create!(name: "beta")
+    {
+      "off" => ["disabled", 0, [], "0", "Nobody"],
+      "on" => ["enabled", 0, [], "100", "Everyone"],
+      "pct_zero" => ["percentage", 0, [], "0", "0% of users"],
+      "pct_some" => ["percentage", 25, [], "25", "25% of users"],
+      "pct_all" => ["percentage", 100, [], "100", "100% of users"],
+      "grp" => ["groups", 0, [beta], "100", "Members of beta"],
+      "grp_none" => ["groups", 0, [], "0", "Nobody, no groups chosen"],
+      "both" => ["groups_and_percentage", 40, [beta], "40", "40% of members of beta"],
+      "both_none" => ["groups_and_percentage", 40, [], "0", "Nobody, no groups chosen"]
+    }.each do |key, (state, percentage, groups, open, words)|
+      Dwar::Flag.create!(key: key, state: state, percentage: percentage, groups: groups)
+
+      get "/dwar/admin/flags", params: {q: key}
+
+      row = css_select("tbody tr").find { |tr| tr.at_css(".dwar-flag-key").text == key }
+      drawing = row.at_css("svg.dwar-opening")
+      assert_equal open, drawing["data-open"], key
+      assert_equal "true", drawing["aria-hidden"]
+      assert_equal words, row.at_css(".dwar-reach span").text.squish, key
+      drawn_to = drawing.css("rect").map { |rect| rect["x"].to_i + rect["width"].to_i }.max || 0
+      assert_operator drawn_to, :<=, open.to_i, key
+      assert_equal open.to_i.zero?, drawing.css("rect").empty?, key
+    end
+  end
+
+  test "index shows descriptions and offers to clear an active search" do
+    Dwar::Flag.create!(key: "described", description: "holiday promo", state: "disabled")
+
+    get "/dwar/admin/flags"
+    assert_select "tbody td p", text: "holiday promo"
+    assert_select "form.dwar-search a", 0
+
+    get "/dwar/admin/flags?q=holiday"
+    assert_select "form.dwar-search a[href='/dwar/admin/flags']", text: "Clear search"
+  end
+
   test "new returns 200 with flag form" do
     get "/dwar/admin/flags/new"
 

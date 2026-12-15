@@ -208,6 +208,14 @@
   main .dwar-checkbox:hover { background: var(--dwar-plaster); }
   main .dwar-checkbox input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--dwar-accent); }
 
+  /* The opening: how far a flag's door is open (see shared/_opening) */
+  .dwar-opening { display: block; flex: none; box-sizing: content-box; border: 1.5px solid var(--dwar-ink); border-radius: 2px; background: var(--dwar-ink); }
+  .dwar-opening rect { fill: var(--dwar-marigold); }
+
+  /* Flags list */
+  main .dwar-flag-key { font-family: var(--dwar-font-key); font-size: 13px; font-weight: 600; }
+  main .dwar-reach { display: flex; align-items: center; gap: 12px; }
+
   @media (pointer: coarse) {
     :root { --dwar-control-height: 44px; }
   }
@@ -215,5 +223,18 @@
     .dwar-header__inner { flex-wrap: wrap; column-gap: 24px; padding: 0 16px; }
     main { padding: 24px 16px; }
     main form.dwar-search input[type="search"] { flex: 1 1 100%; }
+
+    /* Rows stack so every value and action is reachable without sideways
+       scrolling. Labels come from CSS because some cells must stay bare. */
+    main .dwar-rows table,
+    main .dwar-rows tbody,
+    main .dwar-rows tr,
+    main .dwar-rows td { display: block; }
+    main .dwar-rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    main .dwar-rows tr { padding: 12px 16px; }
+    main .dwar-rows td { padding: 4px 0; }
+    main .dwar-rows .dwar-empty-cell::before { content: none; }
+    main .dwar-rows .dwar-col-actions { text-align: left; }
+    main .dwar-rows .dwar-actions--end { justify-content: flex-start; }
   }
 </style>
