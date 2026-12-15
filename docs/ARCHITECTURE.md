@@ -181,9 +181,20 @@ group picker is capped at 200 options (`GROUP_OPTIONS_LIMIT`) but unions in any
 groups the flag already targets, so editing an old flag never silently drops
 targeting that falls outside the cap.
 
+## Admin views and styling
+
+- All CSS is inlined from `admin/shared/_styles`, so hosts need no asset setup.
+  Use the `--dwar-*` tokens there instead of raw values. The design rationale is
+  in [redesign/design-strategy.md](redesign/design-strategy.md).
+- `admin/shared/_opening` draws how far a flag is open. It must agree with
+  `Dwar::Evaluator`; a flags index test checks every state.
+- `admin/shared/_confirm` makes `data-turbo-confirm` work without Turbo.
+- Hosts can override any view or partial by path, so treat partial names, their
+  locals and `dwar-*` classes as a public surface.
+
 ## Admin JS footprint
 
-Exactly one shipped JS file: `app/assets/javascripts/dwar/user_picker.js`
+Besides the small inline confirmation script, one shipped JS file: `app/assets/javascripts/dwar/user_picker.js`
 (vanilla JS, no framework, no build step). `DwarUserPicker.init(input, {url,
 hiddenField, list?, debounceMs?})` debounces keystrokes (default 200ms, `0`
 disables the delay — the lookup still runs asynchronously via

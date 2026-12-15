@@ -138,8 +138,8 @@ The admin UI is server-rendered and lives under the mount path (`/dwar` by
 default). The home page is the flags list.
 
 - **Flags** (`/admin/flags`): create, edit, and delete flags; search by key or
-  description; each flag shows its state plus a summary of its percentage and
-  targeted groups. Deleting a flag removes its group targeting as well. The
+  description; each flag shows its state and who gets it, with a small door
+  drawing that shows how far the flag is open. Deleting a flag removes its group targeting as well. The
   list shows up to 200 flags ordered by key; search runs first, so it still
   reaches flags beyond that cap. The flag form offers up to 200 groups plus
   any groups the flag already targets, so editing never silently drops
