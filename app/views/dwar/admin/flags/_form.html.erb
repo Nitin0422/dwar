@@ -1,26 +1,12 @@
 <div class="dwar-form-page">
-  <div class="dwar-page-header">
-    <div>
-      <h1><%= @flag.persisted? ? "Edit flag" : "New flag" %></h1>
-      <p class="dwar-page-subtitle">Configure feature flag settings, state, and targeting rules.</p>
-    </div>
-
-    <%= link_to "Back", admin_flags_path, class: "dwar-btn" %>
-  </div>
+  <%= render "dwar/admin/shared/page_header",
+      title: @flag.persisted? ? "Edit flag" : "New flag",
+      back_label: "Back to flags",
+      back_path: admin_flags_path %>
 
   <%= form_with model: [:admin, @flag], local: true, class: "dwar-form" do |form| %>
     <div class="dwar-card">
-      <% if @flag.errors.any? %>
-        <div id="error_explanation" class="dwar-alert">
-          <h3><%= pluralize(@flag.errors.count, "error") %> prohibited this flag from being saved:</h3>
-
-          <ul>
-            <% @flag.errors.full_messages.each do |message| %>
-              <li><%= message %></li>
-            <% end %>
-          </ul>
-        </div>
-      <% end %>
+      <%= render "dwar/admin/shared/errors", record: @flag, problem: "this flag from being saved" %>
 
       <div class="dwar-card__header">
         <h2>Flag details</h2>

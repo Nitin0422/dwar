@@ -1,11 +1,8 @@
-<div class="dwar-page-header">
-  <div>
-    <h1>Flags</h1>
-    <p class="dwar-page-subtitle">Manage feature flags and their targeting rules.</p>
-  </div>
-
-  <%= link_to "New flag", new_admin_flag_path, class: "dwar-btn dwar-btn--primary" %>
-</div>
+<%= render "dwar/admin/shared/page_header",
+    title: "Flags",
+    subtitle: "Turn features on for everyone, a share of users, or chosen groups.",
+    action_label: "New flag",
+    action_path: new_admin_flag_path %>
 
 <div class="dwar-card">
   <div class="dwar-card__header">
@@ -75,20 +72,10 @@
             </tr>
           <% end %>
         <% else %>
-          <tr>
-            <td colspan="4" class="dwar-empty-cell">
-              <div class="dwar-empty">
-                <p class="dwar-empty__title">No flags found.</p>
-                <p class="dwar-empty__text">
-                  <% if params[:q].present? %>
-                    Try changing your search or clearing it to see all flags.
-                  <% else %>
-                    Get started by creating your first feature flag.
-                  <% end %>
-                </p>
-              </div>
-            </td>
-          </tr>
+          <%= render "dwar/admin/shared/empty",
+              colspan: 4,
+              title: "No flags found.",
+              text: params[:q].present? ? "Try a different search, or clear it to see all flags." : "Create a flag, then check it in your code with Dwar.enabled?" %>
         <% end %>
       </tbody>
     </table>

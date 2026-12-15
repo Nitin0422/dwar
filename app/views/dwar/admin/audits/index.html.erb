@@ -1,9 +1,6 @@
-<div class="dwar-page-header">
-  <div>
-    <h1>Audit trail</h1>
-    <p class="dwar-page-subtitle">Review changes made to flags and groups.</p>
-  </div>
-</div>
+<%= render "dwar/admin/shared/page_header",
+    title: "Audit trail",
+    subtitle: "Who changed flags, groups and members, and when." %>
 
 <div class="dwar-card">
   <div class="dwar-card__header">
@@ -36,14 +33,10 @@
             </tr>
           <% end %>
         <% else %>
-          <tr>
-            <td colspan="5" class="dwar-empty-cell">
-              <div class="dwar-empty">
-                <p class="dwar-empty__title">No audit entries yet.</p>
-                <p class="dwar-empty__text">Changes to flags and groups will appear here.</p>
-              </div>
-            </td>
-          </tr>
+          <%= render "dwar/admin/shared/empty",
+              colspan: 5,
+              title: "No audit entries yet.",
+              text: "Changes to flags, groups and members will appear here." %>
         <% end %>
       </tbody>
     </table>

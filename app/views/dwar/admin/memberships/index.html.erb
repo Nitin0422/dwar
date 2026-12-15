@@ -1,11 +1,8 @@
-<div class="dwar-page-header">
-  <div>
-    <h1>Members of <%= @group.name %></h1>
-    <p class="dwar-page-subtitle">Control who is targeted through this group.</p>
-  </div>
-
-  <%= link_to "Back to groups", admin_groups_path, class: "dwar-btn" %>
-</div>
+<%= render "dwar/admin/shared/page_header",
+    title: "Members of #{@group.name}",
+    subtitle: "Flags that target this group apply to these people.",
+    back_label: "Back to groups",
+    back_path: admin_groups_path %>
 
 <div class="dwar-card">
   <div class="dwar-card__header">
@@ -39,14 +36,10 @@
             </tr>
           <% end %>
         <% else %>
-          <tr>
-            <td colspan="3" class="dwar-empty-cell">
-              <div class="dwar-empty">
-                <p class="dwar-empty__title">No members yet.</p>
-                <p class="dwar-empty__text">Search for a user below to add them to this group.</p>
-              </div>
-            </td>
-          </tr>
+          <%= render "dwar/admin/shared/empty",
+              colspan: 3,
+              title: "No members yet.",
+              text: "Search for a user below to add them to this group." %>
         <% end %>
       </tbody>
     </table>
@@ -60,17 +53,7 @@
   </div>
 
   <div class="dwar-card__body">
-    <% if @membership.errors.any? %>
-      <div id="error_explanation" class="dwar-alert dwar-alert--inline">
-        <h3><%= pluralize(@membership.errors.count, "error") %> prohibited this member from being added:</h3>
-
-        <ul>
-          <% @membership.errors.full_messages.each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      </div>
-    <% end %>
+    <%= render "dwar/admin/shared/errors", record: @membership, problem: "this member from being added", inline: true %>
 
     <%= form_with url: admin_group_memberships_path(@group), local: true do %>
       <%# The actor id comes from the picker hidden field below; actor_type %>

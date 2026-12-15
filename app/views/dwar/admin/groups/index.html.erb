@@ -1,11 +1,8 @@
-<div class="dwar-page-header">
-  <div>
-    <h1>Groups</h1>
-    <p class="dwar-page-subtitle">Create and manage groups used for flag targeting.</p>
-  </div>
-
-  <%= link_to "New group", new_admin_group_path, class: "dwar-btn dwar-btn--primary" %>
-</div>
+<%= render "dwar/admin/shared/page_header",
+    title: "Groups",
+    subtitle: "Named sets of users that flags can target.",
+    action_label: "New group",
+    action_path: new_admin_group_path %>
 
 <div class="dwar-card">
   <div class="dwar-card__header">
@@ -46,14 +43,10 @@
             </tr>
           <% end %>
         <% else %>
-          <tr>
-            <td colspan="4" class="dwar-empty-cell">
-              <div class="dwar-empty">
-                <p class="dwar-empty__title">No groups found.</p>
-                <p class="dwar-empty__text">Get started by creating your first group.</p>
-              </div>
-            </td>
-          </tr>
+          <%= render "dwar/admin/shared/empty",
+              colspan: 4,
+              title: "No groups found.",
+              text: "Create a group, add members, then target it from a flag." %>
         <% end %>
       </tbody>
     </table>
