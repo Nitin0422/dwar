@@ -244,6 +244,14 @@
   main .dwar-form:has([name="flag[state]"][value="percentage"]:checked) .dwar-checkbox-list { background: var(--dwar-plaster); color: var(--dwar-muted); }
 
 
+  /* User picker results. Hosts may run an older copy of user_picker.js, which
+     sets padding and the highlight inline, so both need !important. */
+  main [data-dwar-user-picker-list]:not(:empty) { max-width: 720px; border: 1px solid var(--dwar-border); border-radius: var(--dwar-radius); background: var(--dwar-surface); }
+  main [data-dwar-user-picker-list] li { padding: 8px 12px !important; }
+  main [data-dwar-user-picker-list] li + li { border-top: 1px solid var(--dwar-rule); }
+  main [data-dwar-user-picker-list] li:hover { background: var(--dwar-plaster); }
+  main [data-dwar-user-picker-list] li[aria-selected="true"] { background: var(--dwar-accent) !important; color: #fff; }
+
   @media (pointer: coarse) {
     :root { --dwar-control-height: 44px; }
   }
