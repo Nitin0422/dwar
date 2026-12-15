@@ -1,3 +1,15 @@
+<%
+  states = {
+    "disabled" => "Off for everyone.",
+    "enabled" => "On for everyone.",
+    "percentage" => "On for a fixed share of users.",
+    "groups" => "On for members of the groups you choose.",
+    "groups_and_percentage" => "On for a share of the members of the groups you choose."
+  }
+  # An unknown submitted state falls back to the first option.
+  current_state = states.key?(@flag.state) ? @flag.state : "disabled"
+  invalid = ->(attribute) { @flag.errors.include?(attribute) ? "true" : nil }
+%>
 <div class="dwar-form-page">
   <%= render "dwar/admin/shared/page_header",
       title: @flag.persisted? ? "Edit flag" : "New flag",
@@ -8,44 +20,62 @@
     <div class="dwar-card">
       <%= render "dwar/admin/shared/errors", record: @flag, problem: "this flag from being saved" %>
 
-      <div class="dwar-card__header">
-        <h2>Flag details</h2>
-        <p class="dwar-hint">Define the flag and configure how it is enabled.</p>
-      </div>
-
       <div class="dwar-card__body">
         <div class="dwar-field">
           <%= form.label :key %>
-          <%= form.text_field :key %>
+          <%= form.text_field :key, class: "dwar-flag-key", aria: {invalid: invalid.call(:key), describedby: "dwar-flag-key-hint dwar-flag-key-error"} %>
+          <%= render "dwar/admin/shared/field_error", record: @flag, attribute: :key, id: "dwar-flag-key-error" %>
+          <p class="dwar-hint" id="dwar-flag-key-hint">The name your code checks. Use lowercase letters, numbers, and _ / . -</p>
         </div>
 
         <div class="dwar-field">
           <%= form.label :description %>
-          <%= form.text_area :description, rows: 4 %>
+          <%= form.text_area :description, rows: 3 %>
         </div>
 
-        <div class="dwar-field">
-          <%= form.label :state %>
-          <%= form.select :state, Dwar::Flag.states.keys %>
-        </div>
+        <fieldset class="dwar-field dwar-states">
+          <legend>Who gets this feature?</legend>
+          <% states.each do |state, meaning| %>
+            <label class="dwar-state">
+              <%= form.radio_button :state, state, checked: state == current_state %>
+              <%= render "dwar/admin/shared/opening", state: state, percentage: 50, groups_chosen: true %>
+              <span>
+                <span class="dwar-state__name"><%= state.humanize %></span>
+                <span class="dwar-state__meaning"><%= meaning %></span>
+              </span>
+            </label>
+          <% end %>
+          <%= render "dwar/admin/shared/field_error", record: @flag, attribute: :state, id: "dwar-flag-state-error" %>
+        </fieldset>
 
-        <div class="dwar-field">
+        <div class="dwar-field dwar-field--percentage">
           <%= form.label :percentage %>
-          <%= form.number_field :percentage, in: 0..100 %>
-          <p class="dwar-hint">Percentage of users for whom this flag will be enabled.</p>
+          <div class="dwar-percentage">
+            <%= form.number_field :percentage, in: 0..100, aria: {invalid: invalid.call(:percentage), describedby: "dwar-flag-percentage-hint dwar-flag-percentage-error"} %>
+            <span aria-hidden="true">%</span>
+          </div>
+          <%= render "dwar/admin/shared/field_error", record: @flag, attribute: :percentage, id: "dwar-flag-percentage-error" %>
+          <p class="dwar-hint" id="dwar-flag-percentage-hint">From 0 to 100. Raising it keeps everyone who already has the feature.</p>
+          <p class="dwar-hint dwar-unused">Not used by the selected state. It will be saved as 0.</p>
         </div>
 
         <fieldset class="dwar-group-picker">
           <legend>Groups</legend>
+          <p class="dwar-hint dwar-unused">Not used by the selected state. Your choices are still saved.</p>
 
-          <div class="dwar-checkbox-list">
-            <%= form.collection_check_boxes :group_ids, group_options, :id, :name do |builder| %>
-              <%= builder.label(class: "dwar-checkbox") do %>
-                <%= builder.check_box %>
-                <%= builder.text %>
+          <% if group_options.any? %>
+            <div class="dwar-checkbox-list">
+              <%= form.collection_check_boxes :group_ids, group_options, :id, :name do |builder| %>
+                <%= builder.label(class: "dwar-checkbox") do %>
+                  <%= builder.check_box %>
+                  <%= builder.text %>
+                <% end %>
               <% end %>
-            <% end %>
-          </div>
+            </div>
+          <% else %>
+            <%= form.hidden_field :group_ids, value: "", multiple: true, id: nil %>
+            <p class="dwar-hint">There are no groups yet. <%= link_to "Create a group", new_admin_group_path %> to target one.</p>
+          <% end %>
 
           <% if group_options_capped? %>
             <p class="dwar-hint">

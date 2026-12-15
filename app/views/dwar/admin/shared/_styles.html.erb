@@ -216,6 +216,33 @@
   main .dwar-flag-key { font-family: var(--dwar-font-key); font-size: 13px; font-weight: 600; }
   main .dwar-reach { display: flex; align-items: center; gap: 12px; }
 
+  /* Flag form: state choice */
+  main .dwar-states { min-width: 0; margin: 0 0 24px; padding: 0; border: 0; }
+  main .dwar-states legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+  main .dwar-states .dwar-state { display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px 12px; border: 1px solid var(--dwar-border); font-weight: 400; cursor: pointer; }
+  main .dwar-state + .dwar-state { border-top-color: var(--dwar-rule); }
+  main .dwar-state:not(:last-of-type) { border-bottom: 0; }
+  main .dwar-state:first-of-type { border-radius: var(--dwar-radius) var(--dwar-radius) 0 0; }
+  main .dwar-state:last-of-type { border-radius: 0 0 var(--dwar-radius) var(--dwar-radius); }
+  main .dwar-state:hover { background: var(--dwar-plaster); }
+  main .dwar-state input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--dwar-accent); }
+  main .dwar-state__name { display: block; font-weight: 600; }
+  main .dwar-state__meaning { display: block; color: var(--dwar-muted); font-size: 13px; }
+  main .dwar-percentage { display: flex; align-items: center; gap: 8px; }
+  main .dwar-percentage input[type="number"] { width: 96px; }
+
+  /* Say when the chosen state ignores a field. The field stays visible, editable
+     and submitted. Browsers without :has() simply never show the note. */
+  main .dwar-unused { display: none; font-weight: 600; }
+  main .dwar-form:has([name="flag[state]"][value="disabled"]:checked) .dwar-unused,
+  main .dwar-form:has([name="flag[state]"][value="enabled"]:checked) .dwar-unused,
+  main .dwar-form:has([name="flag[state]"][value="groups"]:checked) .dwar-field--percentage .dwar-unused,
+  main .dwar-form:has([name="flag[state]"][value="percentage"]:checked) .dwar-group-picker .dwar-unused { display: block; }
+  main .dwar-form:has([name="flag[state]"][value="disabled"]:checked) :is(.dwar-field--percentage, .dwar-group-picker) :is(input, .dwar-checkbox-list),
+  main .dwar-form:has([name="flag[state]"][value="enabled"]:checked) :is(.dwar-field--percentage, .dwar-group-picker) :is(input, .dwar-checkbox-list),
+  main .dwar-form:has([name="flag[state]"][value="groups"]:checked) .dwar-field--percentage input,
+  main .dwar-form:has([name="flag[state]"][value="percentage"]:checked) .dwar-checkbox-list { background: var(--dwar-plaster); color: var(--dwar-muted); }
+
   @media (pointer: coarse) {
     :root { --dwar-control-height: 44px; }
   }

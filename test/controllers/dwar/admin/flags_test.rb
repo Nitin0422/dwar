@@ -98,6 +98,46 @@ class FlagsAdminTest < ActionDispatch::IntegrationTest
   end
 
   # AC: the group picker is capped at 200 options; the note explains why.
+  # The radios must submit exactly what the old dropdown did: one value,
+  # defaulting to disabled, with no extra blank hidden field.
+  test "state choice offers every state and checks the current one" do
+    flag = Dwar::Flag.create!(key: "pick_state", state: "percentage", percentage: 10)
+
+    {"/dwar/admin/flags/new" => "disabled", "/dwar/admin/flags/#{flag.id}/edit" => "percentage"}.each do |path, current|
+      get path
+
+      values = css_select("input[type='radio'][name='flag[state]']").map { |radio| radio["value"] }
+      assert_equal Dwar::Flag.states.keys, values
+      assert_select "[name='flag[state]'][checked]", 1
+      assert_select "[name='flag[state]'][checked][value='#{current}']", 1
+      assert_select "input[type='hidden'][name='flag[state]']", 0
+    end
+  end
+
+  test "unknown state re-renders with disabled chosen" do
+    post "/dwar/admin/flags", params: {flag: {key: "odd_state", state: "bogus"}}
+
+    assert_response :unprocessable_entity
+    assert_select "[name='flag[state]'][checked][value='disabled']", 1
+  end
+
+  test "invalid fields are marked and described beside the input" do
+    post "/dwar/admin/flags", params: {flag: {key: "Bad Key", state: "percentage", percentage: "150"}}
+
+    assert_response :unprocessable_entity
+    assert_select "input[name='flag[key]'][aria-invalid='true']", 1
+    assert_select "#dwar-flag-key-error", text: "Key is invalid"
+    assert_select "input[name='flag[percentage]'][aria-invalid='true'][value='150']", 1
+    assert_select "#dwar-flag-percentage-error", 1
+  end
+
+  test "form without any groups still submits a blank group list" do
+    get "/dwar/admin/flags/new"
+
+    assert_select "input[type='hidden'][name='flag[group_ids][]'][value='']", 1
+    assert_select "a[href='/dwar/admin/groups/new']", text: "Create a group"
+  end
+
   test "new form caps the group picker at 200 options and shows the cap note" do
     201.times { |i| Dwar::Group.create!(name: format("cap_%03d", i)) }
 
