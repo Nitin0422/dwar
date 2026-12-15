@@ -65,7 +65,7 @@
                       method: :delete,
                       class: "dwar-btn dwar-btn--danger",
                       aria: {label: "Remove #{@member_labels[membership.id]}"},
-                      form: {class: "button_to", data: {turbo_confirm: "Are you sure?"}} %>
+                      form: {class: "button_to", data: {turbo_confirm: "Remove #{@member_labels[membership.id]} from #{@group.name}?"}} %>
                 </div>
               </td>
             </tr>
