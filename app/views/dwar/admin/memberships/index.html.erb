@@ -31,14 +31,9 @@
         <%= submit_tag "Add member", class: "dwar-btn dwar-btn--primary" %>
       </div>
     <% end %>
-    <%# The picker library (app/assets/javascripts/dwar/user_picker.js) is loaded %>
-    <%# by the host per the partial's contract — the same posture as T11's demo %>
-    <%# harness, which serves it from a dev-only route. The guarded init below %>
-    <%# never throws: it shows a visible hint and logs a warning instead of %>
-    <%# failing silently — covering a missing library, missing markup/endpoint, %>
-    <%# a throwing init, and an init that returns no handle. The form still %>
-    <%# posts, but without a chosen result it fails validation. The visible hint stays generic (dev detail lives in the %>
-    <%# console warning only). %>
+    <%# The guarded init at the end of this page never throws. If the picker %>
+    <%# cannot start, it shows this hint and logs the cause to the console. The %>
+    <%# form still posts, but without a chosen result it fails validation. %>
     <p class="dwar-hint" data-dwar-picker-missing role="status" hidden>Autocomplete unavailable, so members can't be added right now. The browser console has the cause.</p>
   </div>
 </div>
@@ -81,6 +76,7 @@
   </div>
 </div>
 
+<%= render "dwar/admin/shared/user_picker_library" %>
 <script>
   (function() {
     function showPickerHint(reason) {

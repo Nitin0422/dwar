@@ -76,6 +76,19 @@ class MembershipsAdminTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'name="membership[actor_id]"'
   end
 
+  test "index loads the picker library before the inline init" do
+    group = Dwar::Group.create!(name: "beta")
+
+    get members_path(group)
+
+    library = response.body.index("global.DwarUserPicker.init = init")
+    init = response.body.index("DwarUserPicker.init(input, {url: url")
+    refute_nil library
+    refute_nil init
+    assert_operator library, :<, init
+    assert_includes response.body, 'if (typeof window.DwarUserPicker === "undefined")'
+  end
+
   test "index with no members shows empty state" do
     group = Dwar::Group.create!(name: "empty")
 

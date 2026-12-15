@@ -198,9 +198,10 @@ arrows/Escape navigate/dismiss), guards responses with a monotonic request
  library, missing markup/endpoint, throwing init, or init returning no
  handle — instead of returning silently; the form still submits
  (progressive enhancement). The visible hint stays generic while the
- console warning points at the README wiring docs. The engine ships no asset-pipeline config — hosts must vendor
- `app/assets/javascripts/dwar/user_picker.js` and add the `<script>` include
- (see README "Membership picker JS"); the dummy app's dev-only demo harness
+ console warning points at the README wiring docs. The engine ships no asset-pipeline config, so
+ `shared/_user_picker_library` inlines the file into the members page. A copy
+ the host loaded earlier wins (see README "Membership picker JS");
+ the dummy app's dev-only demo harness
  (`UserPickerDemoController`, routes `/user_picker_demo`) serves this file
  directly for manual verification. Picker results are capped at 50 items
  (`UsersController::PICKER_RESULT_LIMIT`); hosts must scope/cap inside
