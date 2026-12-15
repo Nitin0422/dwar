@@ -5,15 +5,7 @@
     action_path: new_admin_group_path %>
 
 <div class="dwar-card">
-  <div class="dwar-card__header">
-    <h2>All groups</h2>
-    <p class="dwar-hint">
-      Showing up to <%= Dwar::Admin::GroupsController::GROUP_LIMIT %> groups, ordered by name.
-      Pagination is not yet implemented.
-    </p>
-  </div>
-
-  <div class="dwar-table-wrap">
+  <div class="dwar-table-wrap dwar-rows dwar-rows--groups">
     <table>
       <thead>
         <tr>
@@ -28,15 +20,16 @@
           <% @groups.each do |group| %>
             <tr>
               <td class="dwar-row-key"><%= group.name %></td>
-              <td class="dwar-cell-muted"><%= group.description %></td>
+              <td class="dwar-cell-muted"><%= group.description.presence || "No description" %></td>
               <td><%= @member_counts[group.id] || 0 %></td>
               <td class="dwar-col-actions">
                 <div class="dwar-actions dwar-actions--end">
-                  <%= link_to "Manage members", admin_group_memberships_path(group), class: "dwar-btn" %>
-                  <%= link_to "Edit", edit_admin_group_path(group), class: "dwar-btn" %>
+                  <%= link_to "Manage members", admin_group_memberships_path(group), class: "dwar-btn", aria: {label: "Manage members of #{group.name}"} %>
+                  <%= link_to "Edit", edit_admin_group_path(group), class: "dwar-btn", aria: {label: "Edit #{group.name}"} %>
                   <%= button_to "Destroy", admin_group_path(group),
                       method: :delete,
                       class: "dwar-btn dwar-btn--danger",
+                      aria: {label: "Destroy #{group.name}"},
                       form: {class: "button_to", data: {turbo_confirm: "Are you sure?"}} %>
                 </div>
               </td>
@@ -50,5 +43,9 @@
         <% end %>
       </tbody>
     </table>
+  </div>
+
+  <div class="dwar-card__footer">
+    <p class="dwar-hint">Showing up to <%= Dwar::Admin::GroupsController::GROUP_LIMIT %> groups, ordered by name.</p>
   </div>
 </div>

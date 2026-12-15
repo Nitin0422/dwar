@@ -8,15 +8,11 @@
     <div class="dwar-card">
       <%= render "dwar/admin/shared/errors", record: group, problem: "this group from being saved" %>
 
-      <div class="dwar-card__header">
-        <h2>Group details</h2>
-        <p class="dwar-hint">Name the group and describe what it is used for.</p>
-      </div>
-
       <div class="dwar-card__body">
         <div class="dwar-field">
           <%= form.label :name %>
-          <%= form.text_field :name %>
+          <%= form.text_field :name, aria: {invalid: (group.errors.include?(:name) ? "true" : nil), describedby: "dwar-group-name-error"} %>
+          <%= render "dwar/admin/shared/field_error", record: group, attribute: :name, id: "dwar-group-name-error" %>
         </div>
 
         <div class="dwar-field">

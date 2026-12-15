@@ -243,6 +243,7 @@
   main .dwar-form:has([name="flag[state]"][value="groups"]:checked) .dwar-field--percentage input,
   main .dwar-form:has([name="flag[state]"][value="percentage"]:checked) .dwar-checkbox-list { background: var(--dwar-plaster); color: var(--dwar-muted); }
 
+
   @media (pointer: coarse) {
     :root { --dwar-control-height: 44px; }
   }
@@ -262,6 +263,7 @@
     main .dwar-rows td { padding: 4px 0; }
     main .dwar-rows .dwar-empty-cell::before { content: none; }
     main .dwar-rows .dwar-col-actions { text-align: left; }
+    main .dwar-rows--groups td:nth-child(3):not(.dwar-empty-cell)::before { content: "Members: "; color: var(--dwar-muted); }
     main .dwar-rows .dwar-actions--end { justify-content: flex-start; }
   }
 </style>
