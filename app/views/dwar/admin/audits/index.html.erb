@@ -3,14 +3,7 @@
     subtitle: "Who changed flags, groups and members, and when." %>
 
 <div class="dwar-card">
-  <div class="dwar-card__header">
-    <h2>Recent activity</h2>
-    <p class="dwar-hint">
-      Showing up to <%= Dwar::Admin::AuditsController::AUDIT_LIMIT %> most recent entries, newest first.
-    </p>
-  </div>
-
-  <div class="dwar-table-wrap">
+  <div class="dwar-table-wrap dwar-rows dwar-rows--audits">
     <table>
       <thead>
         <tr>
@@ -25,11 +18,21 @@
         <% if @audits.any? %>
           <% @audits.each do |audit| %>
             <tr>
-              <td class="dwar-cell-muted"><%= audit.created_at.strftime("%Y-%m-%d %H:%M:%S") %></td>
-              <td><span class="dwar-badge"><%= audit.action %></span></td>
+              <td class="dwar-cell-muted dwar-when"><%= time_tag audit.created_at, audit.created_at.strftime("%Y-%m-%d %H:%M:%S %Z") %></td>
+              <td><span class="dwar-badge dwar-badge--<%= audit.action %>"><%= audit.action %></span></td>
               <td><%= @record_labels[audit.id] %></td>
               <td><%= actor_label(audit) %></td>
-              <td class="dwar-cell-muted"><%= truncate(summary_text(audit.change_summary), length: 160) %></td>
+              <td>
+                <% changes = summary_text(audit.change_summary) %>
+                <% if changes.length > 160 %>
+                  <details class="dwar-changes">
+                    <summary><span class="dwar-changes__short"><%= truncate(changes, length: 160) %></span></summary>
+                    <%= changes %>
+                  </details>
+                <% else %>
+                  <%= changes %>
+                <% end %>
+              </td>
             </tr>
           <% end %>
         <% else %>
@@ -40,5 +43,9 @@
         <% end %>
       </tbody>
     </table>
+  </div>
+
+  <div class="dwar-card__footer">
+    <p class="dwar-hint">Showing up to <%= Dwar::Admin::AuditsController::AUDIT_LIMIT %> most recent entries, newest first.</p>
   </div>
 </div>

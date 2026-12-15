@@ -283,6 +283,17 @@ class AuditsAdminTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "enabled"
   end
 
+  test "index keeps the full text of a long change readable" do
+    ending = "the very last words"
+    Dwar::Audit.create!(auditable_type: "Dwar::Flag", auditable_id: "1", action: "update",
+      change_summary: {"description" => {"from" => "a" * 200, "to" => ending}})
+
+    get "/dwar/admin/audits"
+
+    assert_select "details.dwar-changes", text: /#{ending}/
+    assert_select "time[datetime]", text: /UTC/
+  end
+
   test "index with no entries shows the empty state" do
     get "/dwar/admin/audits"
 

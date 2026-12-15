@@ -252,6 +252,14 @@
   main [data-dwar-user-picker-list] li:hover { background: var(--dwar-plaster); }
   main [data-dwar-user-picker-list] li[aria-selected="true"] { background: var(--dwar-accent) !important; color: #fff; }
 
+  /* Audit trail */
+  main .dwar-when { white-space: nowrap; }
+  main .dwar-badge--create { border-color: transparent; background: var(--dwar-success-surface); color: var(--dwar-accent-hover); }
+  main .dwar-badge--destroy { border-color: transparent; background: var(--dwar-danger-surface); color: var(--dwar-danger-hover); }
+  main .dwar-changes summary { cursor: pointer; }
+  main .dwar-changes[open] .dwar-changes__short { display: none; }
+  main .dwar-changes[open] summary::after { content: "Show less"; color: var(--dwar-accent); }
+
   @media (pointer: coarse) {
     :root { --dwar-control-height: 44px; }
   }
@@ -272,6 +280,7 @@
     main .dwar-rows .dwar-empty-cell::before { content: none; }
     main .dwar-rows .dwar-col-actions { text-align: left; }
     main .dwar-rows--groups td:nth-child(3):not(.dwar-empty-cell)::before { content: "Members: "; color: var(--dwar-muted); }
+    main .dwar-rows--audits td:nth-child(4)::before { content: "By: "; color: var(--dwar-muted); }
     main .dwar-rows .dwar-actions--end { justify-content: flex-start; }
   }
 </style>
