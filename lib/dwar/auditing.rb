@@ -21,8 +21,8 @@ module Dwar
       # Resolve the audit actor for this request. Evaluates the optional
       # +config.audit_actor+ callable with the controller — the same
       # controller-context contract as the authorization hook — and
-      # normalizes the result to a [type, id] string pair mirroring
-      # Cache.normalize_actor (nil-safe: extraction failures become nil).
+      # normalizes the result to a [type, id] string pair via Dwar::Actor
+      # (nil-safe: extraction failures become nil).
       #
       # - No hook (nil) or a non-callable -> [nil, nil] (null actor).
       # - Hook returns nil/false -> [nil, nil].
@@ -35,7 +35,7 @@ module Dwar
         actor = hook.call(controller)
         return [nil, nil] unless actor
 
-        [actor_type_of(actor), actor_id_of(actor)]
+        [Dwar::Actor.type_of(actor), Dwar::Actor.id_of(actor)]
       end
 
       # Write one audit row. Raises on validation failure so callers inside
@@ -115,19 +115,6 @@ module Dwar
       end
 
       private
-
-      def actor_type_of(actor)
-        actor.class.to_s
-      rescue
-        nil
-      end
-
-      def actor_id_of(actor)
-        id = actor.id
-        (id.nil? || id.to_s.empty?) ? nil : id.to_s
-      rescue
-        nil
-      end
 
       # Best-effort id -> name resolution for group diffs; ids whose group
       # no longer resolves fall back to a "#id" label instead of 500ing.

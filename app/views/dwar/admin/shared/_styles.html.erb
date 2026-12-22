@@ -1,6 +1,6 @@
 <%# All admin CSS, inlined by layouts/dwar so hosts need no asset setup. %>
 <%# Design rationale: docs/redesign/design-strategy.md. %>
-<style>
+<style <%= tag.attributes(nonce: content_security_policy_nonce) %>>
   :root {
     --dwar-ink: #16282d;
     --dwar-plaster: #eff3f2;
@@ -247,6 +247,7 @@
 
   /* User picker results. Hosts may run an older copy of user_picker.js, which
      sets padding and the highlight inline, so both need !important. */
+  main [data-dwar-user-picker-list] { list-style: none; margin: 0.25rem 0 0; padding: 0; }
   main [data-dwar-user-picker-list]:not(:empty) { max-width: 720px; border: 1px solid var(--dwar-border); border-radius: var(--dwar-radius); background: var(--dwar-surface); }
   main [data-dwar-user-picker-list] li { padding: 8px 12px !important; }
   main [data-dwar-user-picker-list] li + li { border-top: 1px solid var(--dwar-rule); }

@@ -1,31 +1,33 @@
 # frozen_string_literal: true
 
 module Dwar
-  # In-process, read-through cache for flag evaluation results.
+  # Read-through cache for flag evaluation results, scoped to one unit of work
+  # (a web request or a background job).
   #
-  # Every +Dwar.enabled?+ call with caching enabled (the default,
-  # +Dwar.config.cache+) is served through +Cache.fetch+, keyed by the tuple
-  # [flag key, actor type, actor id, global generation, flag version]. Writes
-  # bump a global generation counter (invalidating every entry) plus the
-  # versions of the flags they touch, so the next evaluation after any
-  # committed write recomputes instead of serving stale data.
+  # Dwar::Engine opens a scope when the Rails executor starts a unit of work
+  # and closes it when the work completes, so a flag change made in any process
+  # is seen by the next request or job everywhere. Without an open scope
+  # nothing is cached and every call evaluates.
   #
-  # Invalidation is coarse and correct by design: any write evicts every
-  # cached entry process-wide (entries are cleared and the generation is
-  # bumped under the same lock); per-flag versions add granularity for future
-  # selective invalidation. Multi-process caching is out of scope by design
-  # (each process holds its own copy).
+  # Two limits protect long-running work: a scope drops its entries once they
+  # are MAX_AGE seconds old, and when it reaches MAX_ENTRIES.
+  #
+  # Entries are keyed by [flag key, actor type, actor id, global generation,
+  # flag version]. Writes in this process bump the generation, which
+  # invalidates every open scope at once, so the next evaluation after a
+  # committed write recomputes. Per-flag versions add granularity for future
+  # selective invalidation.
   #
   # Caveat: invalidation fires from ActiveRecord after_commit hooks, so writes
   # that bypass callbacks (update_column, update_all, delete_all, raw SQL)
-  # leave stale entries behind until the next invalidating write.
+  # leave stale entries behind until the scope ends or reaches MAX_AGE.
   #
   # All state is guarded by a single Mutex, and the lock is never held while
   # the fetch block runs (the block hits the database), so concurrent readers
   # cannot deadlock. A computation that races with an invalidation is
   # discarded instead of stored.
   #
-  # The counters, clear and reset! below are internal test instrumentation,
+  # The counters and reset! below are internal test instrumentation,
   # not public API (same standing as Dwar.reset_config). reset! replaces the
   # lock object itself and is therefore not thread-safe: call it only when no
   # other thread is evaluating.
@@ -34,21 +36,47 @@ module Dwar
     CACHE_MISS = Object.new
     private_constant :CACHE_MISS
 
+    # Longest time, in seconds, that a result may be reused within one scope.
+    MAX_AGE = 10
+
+    # Most results one scope may hold before it starts over.
+    MAX_ENTRIES = 1_000
+
+    SCOPE_KEY = :dwar_cache_scope
+    private_constant :SCOPE_KEY
+
+    Scope = Struct.new(:entries, :started_at)
+    private_constant :Scope
+
     class << self
+      # Opens an empty scope for the current unit of work.
+      def start_scope
+        ActiveSupport::IsolatedExecutionState[SCOPE_KEY] = Scope.new({}, now)
+      end
+
+      # Closes the current scope; evaluations are uncached until the next one.
+      def end_scope
+        ActiveSupport::IsolatedExecutionState.delete(SCOPE_KEY)
+      end
+
       # Read-through fetch: returns the cached boolean for +flag_key+ and
       # +actor+, or yields to compute it, stores the result and returns it.
       # The key is normalized defensively so the evaluator's never-raise
       # contract holds with caching on.
       def fetch(flag_key, actor = nil)
+        scope = ActiveSupport::IsolatedExecutionState[SCOPE_KEY]
+        return yield unless scope
+
         key = flag_key.to_s
         actor_type, actor_id = normalize_actor(actor)
         generation, version = snapshot(key)
         cache_key = [key, actor_type, actor_id, generation, version]
 
         cached = mutex.synchronize do
-          if @store.key?(cache_key)
+          expire(scope)
+          if scope.entries.key?(cache_key)
             @hits += 1
-            @store[cache_key]
+            scope.entries[cache_key]
           else
             CACHE_MISS
           end
@@ -60,14 +88,16 @@ module Dwar
           @misses += 1
           # A concurrent invalidation moved the versions on while the block
           # ran: discard the stale computation instead of caching it.
-          @store[cache_key] = result if @generation == generation && (@versions[key] || 0) == version
+          if @generation == generation && (@versions[key] || 0) == version
+            scope.entries.clear if scope.entries.size >= MAX_ENTRIES
+            scope.entries[cache_key] = result
+          end
         end
         result
       end
 
-      # Bumps the versions of +flag_keys+ and the global generation while
-      # evicting every stored entry, so both targeted entries and every other
-      # entry invalidate and stale generations never accumulate in the store.
+      # Bumps the versions of +flag_keys+ and the global generation, so every
+      # entry in every open scope stops matching.
       # Always bumps the generation, even for an empty key list, so callers
       # that could not resolve keys (e.g. after a cascade destroy) still
       # invalidate.
@@ -76,9 +106,6 @@ module Dwar
         mutex.synchronize do
           keys.each { |k| @versions[k] = (@versions[k] || 0) + 1 }
           @generation += 1
-          # Inline the eviction (rather than calling clear) because Mutex is
-          # not reentrant.
-          @store.clear
         end
       end
 
@@ -111,18 +138,12 @@ module Dwar
         mutex.synchronize { @generation }
       end
 
-      # Internal, test-only: drops cached entries without touching versions,
-      # generation or counters.
-      def clear
-        mutex.synchronize { @store.clear }
-      end
-
-      # Internal, test-only: full reset for test isolation — entries,
+      # Internal, test-only: full reset for test isolation — current scope,
       # versions, generation and counters. Not thread-safe (replaces the
       # lock); call only when no other thread is evaluating.
       def reset!
         @mutex = Mutex.new
-        @store = {}
+        end_scope
         @versions = {}
         @generation = 0
         @hits = 0
@@ -143,20 +164,19 @@ module Dwar
       def normalize_actor(actor)
         return ["", ""] if actor.nil?
 
-        [actor_type_of(actor), actor_id_of(actor)]
+        [Dwar::Actor.type_of(actor).to_s, Dwar::Actor.id_of(actor).to_s]
       end
 
-      def actor_type_of(actor)
-        actor.class.to_s
-      rescue
-        ""
+      # Call with the mutex held.
+      def expire(scope)
+        return if now - scope.started_at < MAX_AGE
+
+        scope.entries.clear
+        scope.started_at = now
       end
 
-      def actor_id_of(actor)
-        id = actor.id
-        (id.nil? || id.to_s.empty?) ? "" : id.to_s
-      rescue
-        ""
+      def now
+        Process.clock_gettime(Process::CLOCK_MONOTONIC)
       end
 
       def resolve_flag_keys(flag_ids)

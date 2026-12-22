@@ -294,4 +294,27 @@ class EvaluationTest < ActiveSupport::TestCase
     assert Dwar.enabled?(flag.key, UuidUser.new(uuid))
     refute Dwar.enabled?(flag.key, UuidUser.new("6ba7b810-9dad-11d1-80b4-00c04fd430c8"))
   end
+
+  # A subclass record is stored as its base class in actor_type.
+  test "single-table-inheritance subclasses match as their base class" do
+    group = Dwar::Group.create!(name: "sti_group")
+    Dwar::Flag.create!(key: "sti_groups", state: "groups", groups: [group])
+    user = User.create!(name: "sti")
+    staff = Class.new(User) { def self.name = "Staff" }.find(user.id)
+    Dwar::GroupMembership.create!(group: group, actor_type: "User", actor_id: user.id)
+
+    assert Dwar.enabled?("sti_groups", staff)
+    assert_equal "User", Dwar::Actor.type_of(staff)
+  end
+
+  test "database errors during a group check are raised, not treated as off" do
+    group = Dwar::Group.create!(name: "error_group")
+    Dwar::Flag.create!(key: "error_flag", state: "groups", groups: [group])
+    user = User.create!(name: "error_user")
+    Dwar::GroupMembership.define_singleton_method(:where) { |*| raise ActiveRecord::ConnectionNotEstablished }
+
+    assert_raises(ActiveRecord::ConnectionNotEstablished) { Dwar.enabled?("error_flag", user) }
+  ensure
+    Dwar::GroupMembership.singleton_class.send(:remove_method, :where)
+  end
 end

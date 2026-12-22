@@ -21,7 +21,7 @@ class ConfigurationTest < Minitest::Test
     assert_predicate config, :frozen?
     assert_nil config.user_finder
     assert_equal :to_s, config.user_display
-    assert_equal "/dwar", config.admin_path
+    assert_equal "ActionController::Base", config.parent_controller
     assert_nil config.authorization
     assert_equal true, config.cache
     assert_nil config.audit_actor
@@ -46,7 +46,7 @@ class ConfigurationTest < Minitest::Test
       yielded = c
       c.user_finder = finder
       c.user_display = :display_name
-      c.admin_path = "/admin/dwar"
+      c.parent_controller = "ApplicationController"
       c.authorization = authorization
       c.cache = false
       c.audit_actor = audit_actor
@@ -56,7 +56,7 @@ class ConfigurationTest < Minitest::Test
     assert_same yielded, Dwar.config
     assert_same finder, Dwar.config.user_finder
     assert_equal :display_name, Dwar.config.user_display
-    assert_equal "/admin/dwar", Dwar.config.admin_path
+    assert_equal "ApplicationController", Dwar.config.parent_controller
     assert_same authorization, Dwar.config.authorization
     assert_equal false, Dwar.config.cache
     assert_same audit_actor, Dwar.config.audit_actor
@@ -69,7 +69,7 @@ class ConfigurationTest < Minitest::Test
 
     assert_same finder, Dwar.config.user_finder
     assert_equal :to_s, Dwar.config.user_display
-    assert_equal "/dwar", Dwar.config.admin_path
+    assert_equal "ActionController::Base", Dwar.config.parent_controller
     assert_nil Dwar.config.authorization
     assert_equal true, Dwar.config.cache
     assert_nil Dwar.config.audit_actor
@@ -79,7 +79,7 @@ class ConfigurationTest < Minitest::Test
     Dwar.configure do |c|
       c.user_finder = ->(query) { [:alice] }
       c.user_display = :name
-      c.admin_path = "/custom"
+      c.parent_controller = "ApplicationController"
       c.authorization = ->(controller) { false }
       c.cache = false
       c.audit_actor = ->(controller) { "auditor" }
@@ -89,7 +89,7 @@ class ConfigurationTest < Minitest::Test
 
     assert_nil Dwar.config.user_finder
     assert_equal :to_s, Dwar.config.user_display
-    assert_equal "/dwar", Dwar.config.admin_path
+    assert_equal "ActionController::Base", Dwar.config.parent_controller
     assert_nil Dwar.config.authorization
     assert_equal false, Dwar.config.cache
     assert_nil Dwar.config.audit_actor
@@ -137,7 +137,7 @@ class ConfigurationTest < Minitest::Test
     assert_nil Dwar.config.user_finder
     assert_equal true, Dwar.config.cache
     assert_equal :to_s, Dwar.config.user_display
-    assert_equal "/dwar", Dwar.config.admin_path
+    assert_equal "ActionController::Base", Dwar.config.parent_controller
   end
 
   def test_callable_hooks_are_stored_and_invoke_with_a_dummy_argument

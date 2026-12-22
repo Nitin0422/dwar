@@ -39,7 +39,7 @@ function loadView() {
 
 // The inline init is the only <script> without a src attribute.
 function extractInlineScript(view) {
-  const matches = [...view.matchAll(/<script(?![^>]*\bsrc\b)[^>]*>([\s\S]*?)<\/script>/g)];
+  const matches = [...view.matchAll(/<script(?![^>]*\bsrc\b)(?:<%.*?%>|[^>])*>([\s\S]*?)<\/script>/g)];
   assert(matches.length >= 1, "expected an inline <script> in memberships index view");
   return matches.map((m) => m[1]).join("\n");
 }
@@ -71,6 +71,9 @@ function makeSandbox({hint, root, picker}) {
   const warnings = [];
   const sandbox = {
     document: {
+      getElementById(id) {
+        return {id};
+      },
       querySelector(selector) {
         if (selector === "[data-dwar-picker-missing]") {
           return hint;
@@ -225,6 +228,7 @@ function scenarioHappyPath(script) {
   assert(warnings.length === 0, "happy path must not warn");
   assert(initArgs && initArgs.input && initArgs.input.kind === "input", "happy path must pass the input");
   assert(initArgs.options.url === "/dwar/admin/users.json", "happy path must pass the endpoint url");
+  assert(initArgs.options.typeField.id === "dwar-membership-actor-type", "happy path must pass the type field");
   assert(initArgs.options.hiddenField && initArgs.options.hiddenField.kind === "hidden", "happy path must pass the hidden field");
 }
 

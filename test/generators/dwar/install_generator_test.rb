@@ -40,7 +40,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
     assert_file "config/initializers/dwar.rb" do |initializer|
       assert_match(/Dwar\.configure/, initializer)
-      %w[user_finder user_display admin_path authorization cache audit_actor].each do |option|
+      %w[user_finder user_display parent_controller authorization cache audit_actor].each do |option|
         assert_match(/#{option}/, initializer, "expected initializer to mention #{option}")
       end
       assert_match(/mount Dwar::Engine => "\/dwar"/, initializer)

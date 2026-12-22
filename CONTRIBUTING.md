@@ -63,6 +63,11 @@ Matrix checks (what CI runs per cell):
 BUNDLE_GEMFILE=gemfiles/rails_7.1.gemfile bundle exec rake test
 BUNDLE_GEMFILE=gemfiles/rails_7.2.gemfile bundle exec rake test
 BUNDLE_GEMFILE=gemfiles/rails_8.0.gemfile bundle exec rake test
+BUNDLE_GEMFILE=gemfiles/rails_8.1.gemfile bundle exec rake test
+
+# PostgreSQL: point DATABASE_URL at a disposable database
+DATABASE_URL=postgresql://postgres:postgres@localhost/dwar_test \
+  BUNDLE_GEMFILE=gemfiles/rails_8.1_postgres.gemfile bundle exec rake test
 ```
 
 The variant lockfiles (`gemfiles/*.gemfile.lock`) are committed so installs
@@ -75,8 +80,9 @@ not by the root lock.
 
 `.github/workflows/ci.yml` runs on every push to `main` and every PR:
 
-- `test` — `bundle exec rake test` across Ruby 3.2/3.3/3.4 × Rails 7.1/7.2/8.0
+- `test` — `bundle exec rake test` across Ruby 3.2/3.3/3.4 × Rails 7.1/7.2/8.0/8.1
   (each cell selects its gemfile via `BUNDLE_GEMFILE`), with bundler caching.
+- `postgres` — the same suite on PostgreSQL with Rails 8.1 and Ruby 3.4.
 - `lint` — `bundle exec standardrb` on Ruby 3.4.
 
 ## Branch / PR workflow (one task → one branch → one PR)
@@ -104,12 +110,13 @@ Documentation is part of implementation. When behavior, APIs, or configuration
 change, update the affected docs in the same PR:
 
 - `README.md` (quickstart + configuration reference),
+- `CHANGELOG.md` (anything a user of the gem would notice),
 - `docs/ARCHITECTURE.md` (contracts: bucketing scheme, evaluation order,
   cache invalidation, fail-closed authorization, audit semantics),
 - `config/initializers` guidance via `lib/generators/dwar/install/templates/dwar.rb`
   (the generated initializer must agree with the README — treat drift as a bug).
 
 Docs-only changes (like this guide) touch no `lib/`, `app/`, `config/`, `db/`,
-`test/`, or CI code. `README.md` and `LICENSE.txt` are packaged in the gem;
+`test/`, or CI code. `CHANGELOG.md`, `README.md` and `LICENSE.txt` are packaged in the gem;
 `CONTRIBUTING.md`, `docs/`, `test/`, and `gemfiles/` are intentionally **not**
 packaged, so docs changes do not expand the shipped gem.

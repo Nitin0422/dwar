@@ -5,7 +5,7 @@ name: CI
 #
 # Matrix contract:
 #   - ruby: 3.2, 3.3, 3.4 — matches the gemspec's required_ruby_version (>= 3.2).
-#   - rails: 7.1, 7.2, 8.0 — the support matrix; each cell selects its variant
+#   - rails: 7.1, 7.2, 8.0, 8.1 — the support matrix; each cell selects its variant
 #     gemfile via BUNDLE_GEMFILE (gemfiles/rails_<version>.gemfile).
 #
 # Lockfile/bundler-cache contract:
@@ -43,7 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         ruby: ["3.2", "3.3", "3.4"]
-        rails: ["7.1", "7.2", "8.0"]
+        rails: ["7.1", "7.2", "8.0", "8.1"]
     env:
       BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/rails_${{ matrix.rails }}.gemfile
     steps:
@@ -54,13 +54,39 @@ jobs:
           bundler-cache: true
       - run: bundle exec rake test
 
+  postgres:
+    name: test (postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/rails_8.1_postgres.gemfile
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/dwar_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - run: bundle exec rake test
+
   lint:
     name: lint
     runs-on: ubuntu-latest
     env:
       # Lint runs once on the newest supported Rails to keep the signal single
-      # and fast; test matrix already covers 7.1/7.2/8.0 x ruby 3.2/3.3/3.4.
-      BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/rails_8.0.gemfile
+      # and fast; test matrix already covers 7.1/7.2/8.0/8.1 x ruby 3.2/3.3/3.4.
+      BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/rails_8.1.gemfile
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1

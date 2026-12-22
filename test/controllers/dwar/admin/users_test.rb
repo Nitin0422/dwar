@@ -280,4 +280,17 @@ class UsersTest < ActionDispatch::IntegrationTest
     assert_includes response.content_type, "application/json"
     assert_equal [{"id" => 1, "label" => "fake-1-alice"}], JSON.parse(response.body)
   end
+
+  test "index returns the type of model records so any user model can be a member" do
+    user = User.create!(name: "typed")
+    Dwar.configure do |c|
+      c.authorization = ->(_controller) { true }
+      c.user_finder = ->(_query) { [user] }
+      c.user_display = :name
+    end
+
+    get "/dwar/admin/users.json", params: {q: "ty"}
+
+    assert_equal [{"id" => user.id, "label" => "typed", "type" => "User"}], JSON.parse(response.body)
+  end
 end

@@ -32,7 +32,7 @@ module Dwar
 
       private
 
-      # Builds one +{id:, label:}+ hash, or nil when the record is unusable.
+      # Builds one +{id:, label:, type:}+ hash, or nil when the record is unusable.
       # Every host-data problem is contained per record (warn + skip) so a
       # single raising #id/#to_s never wipes the whole result set.
       def picker_item(record)
@@ -47,7 +47,10 @@ module Dwar
           return nil
         end
 
-        {id: id, label: display_label(record)}
+        item = {id: id, label: display_label(record)}
+        # Lets the members form store the right type for any user model.
+        item[:type] = Dwar::Actor.type_of(record) if record.is_a?(ActiveRecord::Base)
+        item
       rescue => e
         Rails.logger.warn("[Dwar] user_finder record failed (#{e.class}); skipped")
         nil

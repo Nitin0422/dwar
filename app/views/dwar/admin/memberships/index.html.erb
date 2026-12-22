@@ -13,8 +13,8 @@
     <%= render "dwar/admin/shared/errors", record: @membership, problem: "this member from being added", inline: true %>
 
     <%= form_with url: admin_group_memberships_path(@group), local: true do %>
-      <%# The actor id comes from the picker hidden field below; actor_type %>
-      <%# defaults to User. See MembershipsController#resolve_actor_type for the %>
+      <%# The picker fills the actor id and actor_type; without a type it %>
+      <%# stays User. See MembershipsController#resolve_actor_type for the %>
       <%# allowlist guard on the posted type. %>
       <div>
         <label for="dwar-membership-user-search">Find a user</label>
@@ -77,7 +77,7 @@
 </div>
 
 <%= render "dwar/admin/shared/user_picker_library" %>
-<script>
+<script <%= tag.attributes(nonce: content_security_policy_nonce) %>>
   (function() {
     function showPickerHint(reason) {
       try {
@@ -96,9 +96,10 @@
       if (!root) { showPickerHint("picker markup not found"); return; }
       var input = root.querySelector("[data-dwar-user-picker-input]");
       var hiddenField = root.querySelector("[data-dwar-user-picker-hidden]");
+      var typeField = document.getElementById("dwar-membership-actor-type");
       var url = root.dataset ? root.dataset.url : null;
       if (!input || !hiddenField || !url) { showPickerHint("picker markup or endpoint missing"); return; }
-      var handle = DwarUserPicker.init(input, {url: url, hiddenField: hiddenField});
+      var handle = DwarUserPicker.init(input, {url: url, hiddenField: hiddenField, typeField: typeField});
       if (!handle) { showPickerHint("picker init returned no handle"); }
     } catch (_e) {
       showPickerHint("picker init failed");
