@@ -1,0 +1,4 @@
+<%# Message beside one field. Locals: record, attribute, id (for aria-describedby). %>
+<% if record.errors.include?(attribute) %>
+  <p class="dwar-field-error" id="<%= id %>"><%= record.errors.full_messages_for(attribute).to_sentence %></p>
+<% end %>

@@ -14,6 +14,7 @@ module Dwar
       def index
         @audits = Dwar::Audit.newest_first.limit(AUDIT_LIMIT).to_a
         @record_labels = record_labels(@audits)
+        @actor_names = actor_names(@audits)
       end
 
       # Actor display: "User #1", or an em dash when the row has no actor
@@ -70,6 +71,43 @@ module Dwar
         end
       rescue
         {}
+      end
+
+      # Names for whoever made each change, batched (one query per actor
+      # type). Audits whose actor has no usable name are left out, so the
+      # view falls back to the "User #1" reference.
+      def actor_names(audits)
+        names = {}
+        audits.select { |audit| audit.actor_type.present? && audit.actor_id.present? }
+          .group_by(&:actor_type).each do |type, rows|
+            records = actor_records(type, rows.map(&:actor_id).uniq)
+            labels = records.transform_values { |record| actor_name(record) }
+            rows.each { |audit| names[audit.id] = labels[audit.actor_id] if labels[audit.actor_id] }
+          end
+        names
+      end
+
+      def actor_records(type, ids)
+        klass = type.safe_constantize
+        return {} unless klass.is_a?(Class) && klass <= ActiveRecord::Base
+
+        klass.where(id: ids).index_by { |record| record.id.to_s }
+      rescue => e
+        # Log class only, never ids or record data (PII).
+        Rails.logger.warn("[Dwar] audit actor lookup failed (#{e.class}); showing ids only")
+        {}
+      end
+
+      # Resolves config.user_display like the members list does. Ruby's
+      # default "#<User:0x...>" is not a name, so it counts as missing.
+      def actor_name(record)
+        display = Dwar.config.user_display || :to_s
+        name = display.respond_to?(:call) ? display.call(record) : record.public_send(display)
+        name = name.to_s
+        name unless name.blank? || name.start_with?("#<")
+      rescue => e
+        Rails.logger.warn("[Dwar] user_display failed (#{e.class}); showing ids only")
+        nil
       end
 
       def summary_value(value)

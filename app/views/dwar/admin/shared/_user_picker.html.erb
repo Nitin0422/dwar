@@ -19,9 +19,8 @@
 <%# %>
 <%# Serves GET /dwar/admin/users.json?q= via the existing %>
 <%# resources :users, only: [:index] route (format negotiation, no new route). %>
-<%# Host wiring: vendor or copy app/assets/javascripts/dwar/user_picker.js %>
-<%# into the host app and include it before the inline init, e.g.: %>
-<%#   <script src="/assets/dwar/user_picker.js"></script> %>
+<%# The members page loads the library through shared/_user_picker_library. %>
+<%# Anywhere else, render that partial or include user_picker.js before init %>
 <%# (see README "Membership picker JS"). Then: %>
 <%#   var root = document.querySelector("[data-dwar-user-picker]"); %>
 <%#   DwarUserPicker.init( %>

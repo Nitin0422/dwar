@@ -1,0 +1,26 @@
+<%# A door showing how far a flag is open, mirroring Dwar::Evaluator: %>
+<%# - solid opening: anyone inside the percentage gets the feature %>
+<%# - slats: only members of the chosen groups do %>
+<%# Decorative: the caller always prints the same facts as text. Sizes are SVG %>
+<%# attributes rather than inline styles so a strict style-src cannot hide them. %>
+<%# Locals: state, percentage, groups_chosen. %>
+<%
+  limited_to_groups = %w[groups groups_and_percentage].include?(state)
+  open_width =
+    case state
+    when "enabled" then 100
+    when "groups" then 100
+    when "percentage", "groups_and_percentage" then percentage.to_i.clamp(0, 100)
+    else 0
+    end
+  open_width = 0 if limited_to_groups && !groups_chosen
+%>
+<svg class="dwar-opening" viewBox="0 0 100 20" width="80" height="16" preserveAspectRatio="none" aria-hidden="true" focusable="false" data-open="<%= open_width %>">
+  <% if limited_to_groups %>
+    <% 0.step(open_width - 1, 10) do |x| %>
+      <rect x="<%= x %>" y="0" width="<%= [5, open_width - x].min %>" height="20"></rect>
+    <% end %>
+  <% elsif open_width.positive? %>
+    <rect x="0" y="0" width="<%= open_width %>" height="20"></rect>
+  <% end %>
+</svg>

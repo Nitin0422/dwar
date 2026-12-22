@@ -66,6 +66,25 @@ class SectionsTest < ActionDispatch::IntegrationTest
   # AC: Every nav href starts with /dwar/. Memberships live under their
   # group (no flat /dwar/admin/memberships nav entry); the groups index
   # links each row to its nested member list instead.
+  # data-turbo-confirm does nothing without Turbo, which the engine never ships.
+  test "layout asks for confirmation when Turbo is absent" do
+    get "/dwar/admin/flags"
+
+    script = css_select("body > script").map(&:text).join
+    assert_includes script, "data-turbo-confirm"
+    assert_includes script, "window.confirm(message)"
+    assert_includes script, "!window.Turbo"
+  end
+
+  test "navigation marks the current section" do
+    group = Dwar::Group.create!(name: "beta")
+
+    {"/dwar" => "Flags", "/dwar/admin/groups/#{group.id}/memberships" => "Groups", "/dwar/admin/audits" => "Audits"}.each do |path, label|
+      get path
+      assert_select "nav a[aria-current]", {count: 1, text: label}
+    end
+  end
+
   test "all nav links start with /dwar/" do
     get "/dwar/admin/flags"
 
@@ -99,7 +118,7 @@ class SectionsTest < ActionDispatch::IntegrationTest
     assert_response :success
     style = css_select("head style").first.text
 
-    assert_includes style, "--dwar-accent: #4f46e5"
+    assert_includes style, "--dwar-accent: #0b5f5e"
     assert_includes style, ".dwar-checkbox-list"
     assert_includes style, "overflow-y: auto"
 

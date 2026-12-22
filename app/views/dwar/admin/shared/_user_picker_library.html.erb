@@ -1,0 +1,7 @@
+<%# Inlines the picker library so adding members works with no host asset setup. %>
+<%# A copy the host has already loaded wins. %>
+<script>
+if (typeof window.DwarUserPicker === "undefined") {
+<%= raw Dwar::Engine.root.join("app/assets/javascripts/dwar/user_picker.js").read %>
+}
+</script>

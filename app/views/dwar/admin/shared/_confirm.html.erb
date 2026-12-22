@@ -1,0 +1,8 @@
+<%# The engine ships no Turbo, so data-turbo-confirm needs a native fallback. %>
+<%# Steps aside when a host has loaded Turbo, which would prompt by itself. %>
+<script>
+  document.addEventListener("submit", function(event) {
+    var message = event.target.getAttribute("data-turbo-confirm");
+    if (message && !window.Turbo && !window.confirm(message)) { event.preventDefault(); }
+  });
+</script>

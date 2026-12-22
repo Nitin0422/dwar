@@ -35,7 +35,7 @@ mount Dwar::Engine => "/dwar"
 
 > **Heads-up:** the admin UI is fail-closed — it returns `403` until
 > `config.authorization` is set, and group-member search needs
-> `config.user_finder` (plus the picker `<script>` below). Configure
+> `config.user_finder`. Configure
 > authorization first (see [Configure](#configure)), then open the admin UI at
 > `http://localhost:3000/dwar`. Dummy-harness developers: from the gem root follow
 > [CONTRIBUTING.md](https://github.com/Nitin0422/dwar/blob/main/CONTRIBUTING.md)
@@ -138,8 +138,8 @@ The admin UI is server-rendered and lives under the mount path (`/dwar` by
 default). The home page is the flags list.
 
 - **Flags** (`/admin/flags`): create, edit, and delete flags; search by key or
-  description; each flag shows its state plus a summary of its percentage and
-  targeted groups. Deleting a flag removes its group targeting as well. The
+  description; each flag shows its state and who gets it, with a small door
+  drawing that shows how far the flag is open. Deleting a flag removes its group targeting as well. The
   list shows up to 200 flags ordered by key; search runs first, so it still
   reaches flags beyond that cap. The flag form offers up to 200 groups plus
   any groups the flag already targets, so editing never silently drops
@@ -152,7 +152,7 @@ default). The home page is the flags list.
   add members through the user search box, remove members. Adding the same
   user twice is rejected.
 - **Audits** (`/admin/audits`): the newest 200 changes showing who changed
-  what, and when.
+  what, and when. People appear by their `user_display` name and ID.
 
 There is no Users page by design — `GET /admin/users(.json)?q=` is a
 JSON-only picker backing the group-membership search (`user_finder` /
@@ -160,21 +160,19 @@ JSON-only picker backing the group-membership search (`user_finder` /
 
 ### Membership picker JS
 
-The membership search box needs autocomplete JS from the host app. The engine
-ships no asset-pipeline configuration, so vendor or copy
-`app/assets/javascripts/dwar/user_picker.js` from the gem into your app
-(e.g. `app/assets/javascripts/dwar/`) and include it before the inline
-initializer on the memberships page:
+The members page loads its search script from the engine, so there is nothing to
+set up beyond `user_finder`. The script lives at
+`app/assets/javascripts/dwar/user_picker.js` in the gem.
+
+To use your own copy, load it before the engine's script in an overridden view,
+and the engine uses yours instead:
 
 ```html
 <script src="/assets/dwar/user_picker.js"></script>
 ```
 
-When the library is absent the page shows a small visible hint and logs a
-console warning instead of failing silently, and the Add-member form still
-submits without JS (autocomplete only). The picker endpoint defaults to
-`/dwar/admin/users.json?q=` — pass `url:` explicitly when the engine is
-mounted off the default path.
+If the script cannot start, the page shows a short notice and logs the cause to
+the browser console. Members can only be added by choosing a search result.
 
 Every admin page requires the `authorization` check to pass. With no hook
 configured (or a non-callable value), every request returns a `403` with
@@ -187,9 +185,7 @@ as a `500`.
 ## Configuration
 
 All options are set in `config/initializers/dwar.rb` and are optional at boot.
-`user_finder` is only required when you use the admin user search — pair it
-with the picker `<script>` include described under
-[Membership picker JS](#membership-picker-js).
+`user_finder` is only required when you use the admin user search.
 
 | Option | Type | Default | Meaning / example |
 |---|---|---|---|
