@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "open3"
 
 class AuthorizationTest < ActionDispatch::IntegrationTest
   def setup
@@ -111,5 +112,40 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
     assert_respond_to captured, :request
     assert captured.params.is_a?(ActionController::Parameters)
     assert captured.request.is_a?(ActionDispatch::Request)
+  end
+
+  # The parent is read when the class loads, so this needs its own process.
+  test "admin controllers inherit from the configured parent controller" do
+    script = <<~RUBY
+      require "./test/dummy/config/environment"
+      puts Dwar::Configuration.new.parent_controller
+      Dwar.configure { |c| c.parent_controller = "ApplicationController" }
+      puts Dwar::Admin::BaseController.superclass
+    RUBY
+    env = {"RAILS_ENV" => "test", "CI" => nil}
+    output, status = Open3.capture2e(env, RbConfig.ruby, "-e", script, chdir: File.expand_path("../../../..", __dir__))
+
+    assert status.success?, output
+    assert_equal %w[ActionController::Base ApplicationController], output.lines.last(2).map(&:strip)
+  end
+
+  test "inline scripts and styles carry the host CSP nonce" do
+    Dwar.configure { |c| c.authorization = ->(_controller) { true } }
+    group = Dwar::Group.create!(name: "csp_group")
+
+    csp = {
+      "action_dispatch.content_security_policy" => ActionDispatch::ContentSecurityPolicy.new { |policy| policy.script_src :self },
+      "action_dispatch.content_security_policy_nonce_generator" => ->(_request) { "abc123" }
+    }
+
+    original = Rails.application.env_config.slice(*csp.keys)
+    Rails.application.env_config.merge!(csp)
+    get "/dwar/admin/groups/#{group.id}/memberships"
+
+    tags = response.body.scan(/<(?:script|style)\b[^>]*>$/)
+    assert_equal 4, tags.size
+    assert tags.all? { |tag| tag.include?('nonce="abc123"') }, tags.inspect
+  ensure
+    Rails.application.env_config.merge!(original) if original
   end
 end

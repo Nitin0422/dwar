@@ -4,10 +4,11 @@ module Dwar
   # Public evaluation API implementing FR-3 resolution.
   #
   # Returns +true+ or +false+ for whether a flag is enabled for an actor,
-  # never raising regardless of inputs. Delegates all percentage math to
-  # Dwar::Bucketing; no hash or bucket logic is duplicated here.
+  # never raising because of its inputs. Database errors do raise: treating
+  # them as "off" would silently disable features. Delegates all percentage
+  # math to Dwar::Bucketing; no hash or bucket logic is duplicated here.
   #
-  # Results are cached in-process via Dwar::Cache while Dwar.config.cache is
+  # Results are cached per request or job via Dwar::Cache while Dwar.config.cache is
   # truthy (the default). Committed writes invalidate through model
   # after_commit hooks; with caching disabled every call re-evaluates.
   module Evaluator
@@ -20,12 +21,18 @@ module Dwar
       # [flag key, actor type, actor id, generation, flag version]; with
       # caching disabled the flag is resolved on every call.
       def enabled?(flag_key, actor = nil)
-        return evaluate(flag_key, actor) unless Dwar.config.cache
+        return evaluate_fresh(flag_key, actor) unless Dwar.config.cache
 
-        Dwar::Cache.fetch(flag_key, actor) { evaluate(flag_key, actor) }
+        Dwar::Cache.fetch(flag_key, actor) { evaluate_fresh(flag_key, actor) }
       end
 
       private
+
+      # Skips the ActiveRecord query cache. It lasts as long as the request or
+      # job, so it would hide flag changes from long-running work.
+      def evaluate_fresh(flag_key, actor)
+        Dwar::ApplicationRecord.uncached { evaluate(flag_key, actor) }
+      end
 
       # Core FR-3 resolution (uncached).
       #
@@ -64,38 +71,28 @@ module Dwar
         end
       end
 
-      # Returns the bucket for a valid actor, or +nil+ if the actor's id
-      # is nil/empty so that Bucketing is never called with invalid args.
-      # Out-of-contract actors (e.g. objects without an id) also yield +nil+
-      # instead of raising, preserving the never-raise contract and matching
-      # the cache's defensive key normalization.
+      # Returns the bucket for the actor, or +nil+ when it has no usable id.
       def safe_bucket(flag, actor)
-        actor_id = actor.id
-        return nil if actor_id.nil? || actor_id.to_s.empty?
+        type = Dwar::Actor.type_of(actor)
+        id = Dwar::Actor.id_of(actor)
+        return nil unless type && id
 
-        Dwar::Bucketing.bucket(flag.key, actor.class, actor_id)
-      rescue
-        nil
+        Dwar::Bucketing.bucket(flag.key, type, id)
       end
 
       # Returns +true+ if +actor+ belongs to any targeted group of the flag.
-      # Out-of-contract actors yield +false+ instead of raising, as above.
+      # An actor without a usable id yields +false+.
       #
-      # actor_id is bound as an explicit String: the column is varchar since
-      # T12, and binding a raw Integer would rely on adapter coercion. On
-      # PostgreSQL an integer bind against a varchar column holding
-      # non-numeric (UUID) ids forces a column-side cast and can raise;
-      # to_s keeps the lookup correct on every adapter.
+      # The id is bound as a String because the column is varchar: on
+      # PostgreSQL an integer bind could force a cast and raise on UUIDs.
       def belongs_to_targeted_group?(actor, flag)
-        actor_type = actor.class.to_s
-        actor_id = actor.id
-        return false if actor_id.nil? || actor_id.to_s.empty?
+        type = Dwar::Actor.type_of(actor)
+        id = Dwar::Actor.id_of(actor)
+        return false unless type && id
 
-        Dwar::GroupMembership.where(actor_type: actor_type, actor_id: actor_id.to_s)
+        Dwar::GroupMembership.where(actor_type: type, actor_id: id)
           .where(group_id: flag.group_ids)
           .exists?
-      rescue
-        false
       end
     end
   end

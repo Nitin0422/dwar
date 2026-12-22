@@ -1,0 +1,7 @@
+# frozen_string_literal: true
+
+# Same as rails_8.1, plus the PostgreSQL adapter. CI points DATABASE_URL at a
+# PostgreSQL server, which overrides the dummy app's SQLite settings.
+eval_gemfile "rails_8.1.gemfile"
+
+gem "pg", "~> 1.5"

@@ -2,7 +2,7 @@ PATH
   remote: ..
   specs:
     dwar (0.1.0)
-      rails (>= 7.1)
+      rails (>= 7.1, < 9)
 
 GEM
   remote: https://rubygems.org/

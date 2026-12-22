@@ -12,8 +12,8 @@ module Dwar
   #   Dwar.configure do |c|
   #     c.user_finder   = ->(query) { User.search(query) }
   #     c.user_display  = :display_name
-  #     c.admin_path    = "/admin/dwar"
-  #     c.authorization = ->(controller) { controller.current_user.admin? }
+  #     c.parent_controller = "ApplicationController"
+  #     c.authorization = ->(controller) { controller.current_user&.admin? }
   #     c.cache         = true
   #     c.audit_actor   = ->(controller) { controller.current_user }
   #   end
@@ -21,7 +21,7 @@ module Dwar
   # Every Dwar.configure call builds a fresh instance with the defaults below,
   # so configuration never leaks between apps or between configure blocks.
   class Configuration
-    attr_accessor :user_finder, :user_display, :admin_path,
+    attr_accessor :user_finder, :user_display, :parent_controller,
       :authorization, :cache, :audit_actor
 
     def initialize
@@ -38,15 +38,16 @@ module Dwar
       # Example: c.user_display = :display_name
       @user_display = :to_s
 
-      # admin_path: path the engine mounts its admin UI at (consumed by T08
-      # for the engine mount line). Type: String. Default: "/dwar".
-      # Example: c.admin_path = "/admin/dwar"
-      @admin_path = "/dwar"
+      # parent_controller: name of the class the admin controllers inherit from.
+      # Set it to "ApplicationController" when current_user is defined there.
+      # Read once, when the admin controllers load. Type: String.
+      # Default: "ActionController::Base".
+      @parent_controller = "ActionController::Base"
 
       # authorization: gatekeeper for the admin UI. Type: callable
       # ->(controller) { bool }; nil means every request is denied (FR-10).
       # Stored opaque; evaluated later in the admin controller context (T08).
-      # Default: nil. Example: c.authorization = ->(controller) { controller.current_user.admin? }
+      # Default: nil. Example: c.authorization = ->(controller) { controller.current_user&.admin? }
       @authorization = nil
 
       # cache: whether flag evaluation results are cached. Type: Boolean

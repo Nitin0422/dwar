@@ -129,7 +129,8 @@ module Dwar
         return nil if name.nil?
         return nil if name.start_with?("Dwar::", "ActiveRecord::")
 
-        name
+        # What Rails stores for polymorphic references: the base class for STI.
+        klass.polymorphic_name
       rescue
         nil
       end

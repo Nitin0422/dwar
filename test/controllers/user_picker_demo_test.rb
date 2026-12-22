@@ -52,7 +52,7 @@ class UserPickerDemoTest < ActionDispatch::IntegrationTest
     get "/dwar/admin/users.json", params: {q: "Demo A"}
 
     assert_response :success
-    assert_equal [{"id" => User.find_by(name: "Demo Alice").id, "label" => "Demo Alice"}],
+    assert_equal [{"id" => User.find_by(name: "Demo Alice").id, "label" => "Demo Alice", "type" => "User"}],
       JSON.parse(response.body)
   end
 end

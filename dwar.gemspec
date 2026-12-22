@@ -11,8 +11,13 @@ Gem::Specification.new do |spec|
   spec.homepage = "https://github.com/Nitin0422/dwar"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.2"
-  spec.files = Dir.chdir(__dir__) { Dir["lib/**/*", "app/**/*", "config/**/*", "db/**/*", "LICENSE.txt", "README.md"] }
+  spec.files = Dir.chdir(__dir__) { Dir["lib/**/*", "app/**/*", "config/**/*", "db/**/*", "CHANGELOG.md", "LICENSE.txt", "README.md"] }
   spec.require_paths = ["lib"]
-  spec.add_dependency "rails", ">= 7.1"
-  spec.metadata = {"homepage_uri" => "https://github.com/Nitin0422/dwar", "source_code_uri" => "https://github.com/Nitin0422/dwar", "rubygems_mfa_required" => "true"}
+  spec.add_dependency "rails", ">= 7.1", "< 9"
+  spec.metadata = {
+    "source_code_uri" => "https://github.com/Nitin0422/dwar",
+    "changelog_uri" => "https://github.com/Nitin0422/dwar/blob/main/CHANGELOG.md",
+    "bug_tracker_uri" => "https://github.com/Nitin0422/dwar/issues",
+    "rubygems_mfa_required" => "true"
+  }
 end

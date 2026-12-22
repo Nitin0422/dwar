@@ -2,8 +2,8 @@
 
 require "test_helper"
 
-# Coverage for the T07 in-process evaluation cache (Dwar::Cache) and its
-# write invalidation.
+# Coverage for the T07 evaluation cache (Dwar::Cache), its per-request scope
+# and its write invalidation.
 #
 # These tests commit real rows: transactional tests never fire after_commit,
 # which is exactly the mechanism under test, so this file opts out of
@@ -15,6 +15,7 @@ class CacheTest < ActiveSupport::TestCase
   def setup
     clean_database!
     Dwar::Cache.reset!
+    Dwar::Cache.start_scope
     Dwar.reset_config
   end
 
@@ -311,6 +312,61 @@ class CacheTest < ActiveSupport::TestCase
     assert_equal 1, Dwar::Cache.hits
   end
 
+  # -- scope --------------------------------------------------------------------
+
+  # update_column skips the callbacks, like a write from another process.
+  test "a change made by another process shows up in the next unit of work" do
+    flag = Dwar::Flag.create!(key: "remote", state: "enabled")
+    Dwar::Cache.end_scope
+    run_executor { assert Dwar.enabled?("remote") }
+
+    flag.update_column(:state, "disabled")
+
+    run_executor { refute Dwar.enabled?("remote") }
+  end
+
+  test "nothing is cached outside a unit of work" do
+    flag = Dwar::Flag.create!(key: "unscoped", state: "enabled")
+    Dwar::Cache.end_scope
+    assert Dwar.enabled?("unscoped")
+
+    flag.update_column(:state, "disabled")
+
+    refute Dwar.enabled?("unscoped")
+    assert_equal 0, Dwar::Cache.misses
+  end
+
+  test "long-running work sees outside changes once entries expire" do
+    Dwar::Flag.create!(key: "long_job", state: "enabled")
+    scope = Dwar::Cache.start_scope
+    # The query cache is on during a real job and must not hide the change.
+    ActiveRecord::Base.cache do
+      assert Dwar.enabled?("long_job")
+      # Another thread has its own connection, so this query cache survives.
+      Thread.new { Dwar::Flag.where(key: "long_job").update_all(state: "disabled") }.join
+      assert Dwar.enabled?("long_job")
+
+      scope.started_at -= Dwar::Cache::MAX_AGE
+
+      refute Dwar.enabled?("long_job")
+    end
+  end
+
+  test "a scope never holds more than MAX_ENTRIES results" do
+    scope = Dwar::Cache.start_scope
+    (Dwar::Cache::MAX_ENTRIES + 5).times { |i| Dwar::Cache.fetch("key_#{i}") { true } }
+
+    assert_equal 5, scope.entries.size
+  end
+
+  test "an evaluation that raises is not cached" do
+    assert_raises(ActiveRecord::ConnectionNotEstablished) do
+      Dwar::Cache.fetch("blip") { raise ActiveRecord::ConnectionNotEstablished }
+    end
+
+    assert Dwar::Cache.fetch("blip") { true }
+  end
+
   # -- cache toggle -----------------------------------------------------------
 
   test "disabling the cache re-evaluates every call" do
@@ -341,6 +397,7 @@ class CacheTest < ActiveSupport::TestCase
     failures = Queue.new
     threads = 8.times.map do
       Thread.new do
+        Dwar::Cache.start_scope
         25.times do |i|
           results << Dwar.enabled?("thread_flag", user)
           Dwar::Cache.bump_flags(["thread_flag"]) if (i % 5).zero?
@@ -470,6 +527,11 @@ class CacheTest < ActiveSupport::TestCase
   end
 
   private
+
+  # A fresh thread has no executor running, unlike the test itself.
+  def run_executor(&block)
+    Thread.new { Rails.application.executor.wrap(&block) }.join
+  end
 
   def clean_database!
     Dwar::GroupMembership.delete_all

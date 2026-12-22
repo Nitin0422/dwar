@@ -14,13 +14,13 @@ module Dwar
         @flags = Dwar::Flag.includes(:groups).order(:key)
         q = params[:q]
         if q.present?
-          pattern = "%#{ActiveRecord::Base.sanitize_sql_like(q)}%"
-          # Portable case-insensitive match: LOWER() works on SQLite and
-          # Postgres alike, and the explicit ESCAPE makes the
-          # sanitize_sql_like backslash escapes effective on SQLite.
+          pattern = "%#{ActiveRecord::Base.sanitize_sql_like(q, "!")}%"
+          # Portable case-insensitive match. The escape character is "!"
+          # because a backslash inside a string literal means different
+          # things to different databases.
           @flags = @flags.where(
-            "LOWER(dwar_flags.key) LIKE LOWER(:q) ESCAPE '\\' OR " \
-            "LOWER(dwar_flags.description) LIKE LOWER(:q) ESCAPE '\\'",
+            "LOWER(dwar_flags.key) LIKE LOWER(:q) ESCAPE '!' OR " \
+            "LOWER(dwar_flags.description) LIKE LOWER(:q) ESCAPE '!'",
             q: pattern
           )
         end

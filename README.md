@@ -6,7 +6,8 @@ groups of users, and check them from your application code with a single call:
 `Dwar.enabled?(:my_flag, current_user)`. All flag state lives in your own
 database — no external services, no JavaScript build step.
 
-- **Requirements:** Rails `>= 7.1` · Ruby `>= 3.2`
+- **Requirements:** Rails 7.1 to 8.x · Ruby `>= 3.2`
+- **Tested on:** SQLite and PostgreSQL. MySQL is untested.
 
 ## Install
 
@@ -59,10 +60,19 @@ Dwar.configure do |config|
   }
   config.user_display = :name
 
-  # Who may open the admin UI. Without this, every admin request is denied:
-  config.authorization = ->(controller) { controller.current_user.admin? }
+  # Who may open the admin UI. Without this, every admin request is denied.
+  # The parent controller is where current_user comes from:
+  config.parent_controller = "ApplicationController"
+  config.authorization = ->(controller) { controller.current_user&.admin? }
 end
 ```
+
+The hook calls `current_user` from outside the controller, so it must be a
+public method. If yours is private, use `controller.send(:current_user)`.
+
+With `parent_controller` set, your `ApplicationController` filters also run on
+Dwar's pages. A filter that redirects to one of your own routes needs the
+`main_app` prefix there, for example `redirect_to main_app.login_path`.
 
 See the full option list under [Configuration](#configuration) below.
 
@@ -98,7 +108,7 @@ Each flag is in exactly one state:
 
 | State | Meaning |
 |---|---|
-| `disabled` | Off for everyone. This is also a kill switch: flip a misbehaving flag back to `disabled` and it turns off immediately. |
+| `disabled` | Off for everyone. This is also a kill switch: flip a misbehaving flag back to `disabled` and it turns off from the next request or job. |
 | `enabled` | On for everyone, no user needed. |
 | `percentage` | On for a fixed percentage of users (e.g. `25` = roughly a quarter of users). |
 | `groups` | On only for users who belong to one of the flag's groups. |
@@ -125,12 +135,14 @@ A few guarantees worth knowing:
   flag. A user matches if they belong to any of the flag's groups.
 - **Safe defaults.** An unknown flag returns `false`. Percentage and group
   checks without a user return `false`. `Dwar.enabled?` never raises on
-  unknown keys or missing/invalid actors (the feature simply stays off);
-  infrastructure errors still propagate.
-- **Changes take effect immediately.** Editing a flag in the admin UI applies
-  to the very next `enabled?` call within the same process. No deploy, no
-  restart. (Each process holds its own in-memory copy; multi-process
-  propagation is out of scope.)
+  unknown keys or missing/invalid actors (the feature simply stays off).
+  Database errors are raised, never treated as "off".
+- **Changes reach every process.** Results are remembered only for the current
+  request or job, so an edit applies to the next one in every web and worker
+  process. Long-running work picks up changes within 10 seconds. No deploy, no
+  restart.
+- **Subclasses count as their base model.** With single-table inheritance, a
+  `Staff < User` record is treated as a `User` for groups and percentages.
 
 ## Admin UI
 
@@ -174,6 +186,9 @@ and the engine uses yours instead:
 If the script cannot start, the page shows a short notice and logs the cause to
 the browser console. Members can only be added by choosing a search result.
 
+The admin's inline scripts and styles carry your app's Content Security Policy
+nonce when `content_security_policy_nonce_generator` is set.
+
 Every admin page requires the `authorization` check to pass. With no hook
 configured (or a non-callable value), every request returns a `403` with
 "Dwar admin is disabled: no authorization hook configured". A callable hook
@@ -191,9 +206,9 @@ All options are set in `config/initializers/dwar.rb` and are optional at boot.
 |---|---|---|---|
 | `user_finder` | callable `->(query) { users }` | `nil` | How the admin user search finds records. Receives a query string, returns user records. Scope and cap the results inside the finder (e.g. `.order(:name).limit(50)`). Unset → the search endpoint returns a `503` error. Example: `config.user_finder = ->(query) { User.where("name LIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(query)}%").order(:name).limit(50) }` |
 | `user_display` | method name (`Symbol`/`String`) or callable | `:to_s` | How users are labeled in the admin UI. A method name is called on each record (`record.public_send(:name)`); a callable is called with the record. Falls back to `to_s` when unset or unknown. Example: `config.user_display = :name` |
-| `admin_path` | `String` | `"/dwar"` | Where you expect the admin UI to live. Informational only — you still mount the engine yourself with `mount Dwar::Engine => "/dwar"`. Example: `config.admin_path = "/admin/dwar"` (and mount it there) |
-| `authorization` | callable `->(controller) { bool }` | `nil` | Who may open the admin UI, evaluated with access to your controller helpers such as `current_user`. Unset → every admin request is denied. Example: `config.authorization = ->(controller) { controller.current_user.admin? }` |
-| `cache` | Boolean | `true` | Whether `Dwar.enabled?` results are cached in memory. Set to `false` to re-evaluate on every call. |
+| `parent_controller` | `String` | `"ActionController::Base"` | The controller Dwar's admin inherits from. Set it to `"ApplicationController"` to use a `current_user` defined there. Read once at load, so restart after changing it. |
+| `authorization` | callable `->(controller) { bool }` | `nil` | Who may open the admin UI, evaluated with access to your controller helpers such as `current_user`. Unset → every admin request is denied. Example: `config.authorization = ->(controller) { controller.current_user&.admin? }` |
+| `cache` | Boolean | `true` | Whether `Dwar.enabled?` results are remembered within one request or job, for at most 10 seconds. Set to `false` to re-evaluate on every call. |
 | `audit_actor` | callable `->(controller) { user }` | `nil` | Who admin changes are attributed to in the audit trail. Unset → audits are recorded without an actor. Example: `config.audit_actor = ->(controller) { controller.current_user }` |
 
 ## License

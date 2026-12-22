@@ -141,8 +141,10 @@ async function scenarioSelectFlow() {
   const input = makeElement("input");
   const hidden = makeElement("input");
   const list = makeElement("ul");
+  const typeField = makeElement("input");
+  typeField.value = "User";
   // URL already carries a query string: the search term must join with &.
-  const handle = picker.init(input, {url: "/dwar/admin/users.json?scope=all", hiddenField: hidden, list, debounceMs: 5});
+  const handle = picker.init(input, {url: "/dwar/admin/users.json?scope=all", hiddenField: hidden, typeField, list, debounceMs: 5});
   assert(handle && typeof handle.destroy === "function", "init returns a destroy handle");
 
   input.value = "al";
@@ -154,7 +156,7 @@ async function scenarioSelectFlow() {
     `unexpected fetch url: ${calls[0]}`
   );
 
-  pending[0].resolve(okJson([{id: 7, label: "Harness Hannah"}]));
+  pending[0].resolve(okJson([{id: 7, label: "Harness Hannah", type: "Account"}]));
   await sleep(10);
   assert(list.children.length === 1, `expected 1 rendered row, got ${list.children.length}`);
   assert(list.children[0].textContent === "Harness Hannah", "row shows the record label");
@@ -162,6 +164,7 @@ async function scenarioSelectFlow() {
   list.children[0].fire("mousedown", {preventDefault() {}});
   assert(input.value === "Harness Hannah", "select fills the visible label");
   assert(hidden.value === "7", "select fills the hidden id");
+  assert(typeField.value === "Account", "select fills the hidden type");
   assert(list.children.length === 0, "select clears the list");
 
   handle.destroy();

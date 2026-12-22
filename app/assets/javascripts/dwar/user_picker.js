@@ -8,9 +8,10 @@
 //
 // Contract:
 // - input: visible text <input> the admin types into.
-// - options.url: picker endpoint returning [{id, label}, ...]. May already
+// - options.url: picker endpoint returning [{id, label, type}, ...]. May already
 //   contain a query string; the search term is appended with ? or & as needed.
 // - options.hiddenField: hidden <input> receiving the selected record id.
+// - options.typeField (optional): hidden <input> receiving the record's type.
 // - options.list (optional): <ul> for results; created after the input when omitted.
 // - options.debounceMs (optional, default 200; 0 disables debouncing).
 //
@@ -77,6 +78,7 @@
         return undefined;
       }
       var hiddenField = opts.hiddenField || null;
+      var typeField = opts.typeField || null;
       var debounceMs = (opts.debounceMs === undefined || opts.debounceMs === null) ? 200 : opts.debounceMs;
       var list = opts.list || findOrCreateList(input);
       var timer = null;
@@ -182,6 +184,9 @@
           input.value = item.label != null ? String(item.label) : "";
           if (hiddenField) {
             hiddenField.value = item.id != null ? String(item.id) : "";
+          }
+          if (typeField && item.type) {
+            typeField.value = String(item.type);
           }
           clearList(list);
           items = [];

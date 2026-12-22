@@ -3,6 +3,7 @@
 require_relative "dwar/version"
 require_relative "dwar/engine"
 require_relative "dwar/configuration"
+require_relative "dwar/actor"
 require_relative "dwar/auditing"
 require_relative "dwar/cache"
 require_relative "dwar/bucketing"
@@ -36,7 +37,8 @@ module Dwar
     # flag identified by +flag_key+ is enabled for +actor+. +actor+ is
     # optional and may be omitted for non-percentage checks.
     #
-    # Delegates to Dwar::Evaluator.enabled?; never raises.
+    # Unknown flags and unusable actors return +false+. Database errors raise.
+    # Delegates to Dwar::Evaluator.enabled?.
     def enabled?(flag_key, actor = nil)
       Dwar::Evaluator.enabled?(flag_key, actor)
     end

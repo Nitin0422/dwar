@@ -16,8 +16,7 @@ and the contracts contributors must not break.
 - Database tables use the `dwar_` prefix (`dwar_flags`, `dwar_groups`,
   `dwar_flag_groups`, `dwar_group_memberships`, `dwar_audits`).
 - The engine never mounts itself. Mounting is host-side
-  (`mount Dwar::Engine => "/dwar"` in the host's `config/routes.rb`);
-  `config.admin_path` documents the expected path. Engine URL helpers adapt to
+  (`mount Dwar::Engine => "/dwar"` in the host's `config/routes.rb`). Engine URL helpers adapt to
   the mount path automatically.
 - The actor (end user) is owned by the host app: memberships store a
   polymorphic `actor_type`/`actor_id` reference with **no foreign key** to host
@@ -25,7 +24,7 @@ and the contracts contributors must not break.
 - The dummy app (`test/dummy`) is the engine's test harness and example host,
   versioned alongside the engine. It is **not** packaged into the built gem
   (the gemspec `files` whitelist covers `lib`, `app`, `config`, `db`,
-  `README.md`, and `LICENSE.txt` only). User-facing picker demo code lives in
+  `CHANGELOG.md`, `README.md`, and `LICENSE.txt` only). User-facing picker demo code lives in
   the dummy app, not the gem.
 
 ## Schema (4 + 1 tables)
@@ -50,24 +49,30 @@ on write so a stale value can never persist silently.
 
 ## Flag evaluation (FR-3, T06)
 
-Public API: `Dwar.enabled?(flag_key, actor = nil)` → boolean, never raises
+Public API: `Dwar.enabled?(flag_key, actor = nil)` → boolean, never raises because of
+its inputs; database errors propagate
 (`lib/dwar/evaluator.rb`, re-exported from `lib/dwar.rb`). Uncached core:
 
 1. Unknown flag key → `false`.
 2. `disabled` → `false`.
 3. `enabled` → `true`.
 4. `percentage` → `false` unless an actor is supplied; then `true` iff
-   `Bucketing.bucket(key, actor.class, actor.id) < percentage`.
+   `Bucketing.bucket(key, Actor.type_of(actor), Actor.id_of(actor)) < percentage`.
 5. `groups` → `false` unless an actor is supplied; then `true` iff a
    `GroupMembership` row exists for the actor (`actor_type` + stringified
    `actor_id`) in any targeted group. No bucket check.
 6. `groups_and_percentage` → membership **and** bucket must both pass.
 
+`Dwar::Actor` (`lib/dwar/actor.rb`) is the one place that identifies an actor.
+ActiveRecord types use `polymorphic_name`, so single-table-inheritance
+subclasses count as their base class, as Rails stores them in `actor_type`.
+
 Defensive rules preserving the never-raise contract: actors with nil/blank
 ids, or objects without an `id`, yield `false` instead of raising (bucketing
 is never called with invalid args; membership lookup binds `to_s`); the cache
-key normalization mirrors this. Uncached evaluation is at most two cheap DB
-lookups: one flag row, then at most one membership `EXISTS` query.
+key normalization mirrors this. Uncached evaluation is at most three cheap DB
+lookups: the flag row, its group ids, and one membership `EXISTS` query. It
+skips the ActiveRecord query cache, which would hide changes from long jobs.
 
 ## Deterministic bucketing (FR-4, T05)
 
@@ -92,18 +97,21 @@ must not change post-release or every rollout re-buckets.
 
 ## Evaluation caching (T07)
 
-In-process, read-through cache (`lib/dwar/cache.rb`), ON by default via
+Read-through cache (`lib/dwar/cache.rb`), ON by default via
 `Dwar.config.cache`; `false` re-evaluates every call.
 
+- **Scope:** entries live for one request or job. `Dwar::Engine` opens and
+  closes the scope through the Rails executor, so changes made in any process
+  reach the next request or job everywhere. Outside a scope nothing is cached.
+- **Limits:** a scope drops its entries after `MAX_AGE` (10 seconds) and at
+  `MAX_ENTRIES` (1,000), so long jobs stay fresh and bounded.
 - **Key shape:** `[flag key, actor type, actor id, global generation, flag
   version]`. Actor normalization is defensive (`nil` → `["", ""]`) so the
   never-raise contract holds with caching on.
 - **Invalidation — coarse and correct:** every committed write bumps a global
-  generation counter *and* the touched flags' versions while evicting all
-  stored entries under one mutex. Per-flag versions exist for future selective
-  invalidation; today any write invalidates everything process-wide, so the
-  next `enabled?` call recomputes. Multi-process caching is out of scope by
-  design (each process holds its own copy).
+  generation counter *and* the touched flags' versions, so entries in every
+  open scope of the process stop matching. Per-flag versions exist for future
+  selective invalidation.
 - **Hooks:** `after_commit` on `Flag` (both the current and previous key, so
   renames invalidate), `FlagGroup` (resolves flag keys from ids), `Group` and
   `GroupMembership` (resolve targeting flag keys from group ids) — all via
@@ -112,20 +120,20 @@ In-process, read-through cache (`lib/dwar/cache.rb`), ON by default via
   cannot break the write that triggered them; callers that cannot resolve keys
   (e.g. after a cascade destroy) still bump the generation.
 - **Caveat:** writes that bypass callbacks (`update_column`, `update_all`,
-  `delete_all`, raw SQL) leave stale entries until the next invalidating
-  write. Audit rows deliberately have no cache hooks.
+  `delete_all`, raw SQL) leave stale entries until the scope ends or expires. Audit rows deliberately have no cache hooks.
 - **Concurrency:** one mutex guards all state; the lock is never held while
   the fetch block hits the database, and a computation that races with an
   invalidation is discarded instead of stored. The hit/miss counters,
-  `generation`, `clear`, and `reset!` are internal test instrumentation, not
+  `generation`, and `reset!` are internal test instrumentation, not
   public API (`reset!` replaces the lock — call only with no concurrent
   evaluation).
-- **Semantics guarantee:** cached results always equal uncached results;
-  the cache never changes what a flag resolves to.
+- **Semantics guarantee:** within one scope a result may be up to 10 seconds old
+  when another process changes a flag; otherwise cached equals uncached.
 
 ## Fail-closed authorization (FR-10, T08)
 
-All admin controllers inherit `Dwar::Admin::BaseController`, whose
+All admin controllers inherit `Dwar::Admin::BaseController` (itself a subclass
+of `config.parent_controller`), whose
 `before_action :authorize_admin!` evaluates `config.authorization` with the
 controller as context:
 

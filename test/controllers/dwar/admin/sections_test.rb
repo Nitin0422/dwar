@@ -60,7 +60,7 @@ class SectionsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, "Dwar"
-    assert_includes response.body, "<style>"
+    assert_match(/<style\b/, response.body)
   end
 
   # AC: Every nav href starts with /dwar/. Memberships live under their

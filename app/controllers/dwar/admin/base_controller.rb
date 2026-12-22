@@ -5,8 +5,13 @@ module Dwar
     # Base controller for the admin namespace. All admin controllers
     # inherit from this and enforce the authorization hook (FR-10:
     # fail closed — no hook configured means every request is denied).
-    class BaseController < ::ActionController::Base
+    #
+    # The parent class comes from config.parent_controller, so hosts can bring
+    # in their own current_user. CSRF protection is declared here so that it
+    # never depends on that parent.
+    class BaseController < Dwar.config.parent_controller.to_s.constantize
       layout "dwar"
+      protect_from_forgery with: :exception
       before_action :authorize_admin!
 
       private
